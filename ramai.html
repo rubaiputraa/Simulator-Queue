@@ -1,0 +1,3443 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wizzmie Simulator — Skenario Ramai</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+      <style>
+        :root {
+          --frame-gap: clamp(14px, 2.2vw, 30px);
+          --wizzmie-yellow: #ffd100;
+          --wizzmie-pink: #F266C4;
+          --wizzmie-purple: radial-gradient(circle at 20% 20%, #b85cb5 0%, #91278f 55%, #7b1e79 100%);
+          --glass-bg: rgba(18, 18, 22, 0.62);
+          --glass-border: rgba(255, 255, 255, 0.16);
+          --text-primary: #ffffff;
+          --text-secondary: rgba(255, 255, 255, 0.85);
+          --text-muted: rgba(255, 255, 255, 0.55);
+        }
+
+        * {
+          box-sizing: border-box;
+          margin: 0;
+          padding: 0;
+          user-select: none;
+          -webkit-user-select: none;
+          caret-color: transparent;
+        }
+
+        input, select, textarea {
+          user-select: text;
+          -webkit-user-select: text;
+          caret-color: auto;
+        }
+
+        html, body {
+          width: 100%;
+          min-height: 100%;
+          overflow-x: hidden;
+          overflow-y: auto;
+          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+          background-color: #000000;
+          color: var(--text-primary);
+          -webkit-font-smoothing: antialiased;
+        }
+
+        .hero-viewport {
+          position: relative;
+          width: 100%;
+          min-height: 100vh;
+          background: transparent;
+        }
+
+        .bg-video {
+          position: fixed;
+          inset: 0;
+          width: 100vw;
+          height: 100vh;
+          object-fit: cover;
+          background: transparent;
+          pointer-events: none;
+          will-change: opacity;
+        }
+
+        .frame-svg {
+          display: none;
+        }
+
+        .jumbotron-inner,
+        .des-frame {
+          position: relative;
+          z-index: 10;
+          margin: var(--frame-gap);
+          width: calc(100% - (var(--frame-gap) * 2));
+          padding: clamp(18px, 2.5vw, 34px) clamp(22px, 3.2vw, 46px);
+          border: 1.5px solid rgba(255, 255, 255, 0.45);
+          border-radius: clamp(20px, 2.5vw, 34px);
+          background: transparent;
+          animation: pageFadeIn 0.45s ease forwards;
+        }
+
+        .jumbotron-inner {
+          height: auto;
+          min-height: calc(100vh - (var(--frame-gap) * 2));
+          display: flex;
+          flex-direction: column;
+          justify-content: flex-start;
+          gap: 14px;
+        }
+
+        .des-frame {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+        }
+
+        @keyframes pageFadeIn {
+          from { opacity: 0; transform: translateY(8px); }
+          to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Navbar Fixed: Efek Blur Saja Saat Di-scroll, Tanpa Penggelapan */
+        .navbar {
+          --nav-blur: 0px;
+          position: fixed;
+          top: 0;
+          left: 0;
+          right: 0;
+          z-index: 100;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding: 14px calc(var(--frame-gap) + clamp(22px, 3.2vw, 46px)) 18px;
+          background: transparent;
+          backdrop-filter: blur(var(--nav-blur));
+          -webkit-backdrop-filter: blur(var(--nav-blur));
+          mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+          -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+          border: none;
+          box-shadow: none;
+        }
+
+        .jumbotron-inner {
+          margin-top: 98px;
+        }
+
+        .brand {
+          display: inline-flex;
+          align-items: center;
+          text-decoration: none;
+          cursor: pointer;
+        }
+
+        .brand-logo {
+          height: 62px;
+          width: auto;
+          object-fit: contain;
+          display: block;
+        }
+
+        .nav-links {
+          display: flex;
+          align-items: center;
+          gap: clamp(6px, 1.2vw, 14px);
+          list-style: none;
+        }
+
+        .nav-links a {
+          display: inline-block;
+          text-decoration: none;
+          color: #ffffff;
+          font-size: 0.875rem;
+          font-weight: 500;
+          padding: 8px 18px;
+          border-radius: 999px;
+          background: transparent;
+          transition: background 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
+        }
+
+        .nav-links a:hover,
+        .nav-links a.active {
+          background: var(--wizzmie-purple);
+          color: #ffffff;
+          box-shadow: 0 6px 18px rgba(145, 39, 143, 0.45);
+        }
+
+        /* Workspace Simulator */
+        .sim-workspace {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          flex: 1;
+        }
+
+        .sim-topbar {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 16px;
+          background: var(--glass-bg);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          border: 1px solid var(--glass-border);
+          border-radius: 18px;
+          padding: 14px 20px;
+          flex-wrap: wrap;
+        }
+
+        .scenario-pill {
+          font-size: 0.75rem;
+          font-weight: 700;
+          text-transform: uppercase;
+          letter-spacing: 0.05em;
+          padding: 5px 12px;
+          border-radius: 999px;
+          background: rgba(242, 102, 196, 0.2);
+          border: 1px solid rgba(242, 102, 196, 0.45);
+          color: var(--wizzmie-pink);
+        }
+
+        .sim-controls {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+
+        .btn-sim {
+          border: 1px solid rgba(255, 255, 255, 0.18);
+          background: rgba(255, 255, 255, 0.08);
+          color: #ffffff;
+          border-radius: 10px;
+          padding: 8px 14px;
+          font-family: inherit;
+          font-size: 0.8rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .btn-sim:hover {
+          background: rgba(255, 255, 255, 0.16);
+        }
+
+        .btn-sim.primary {
+          background: var(--wizzmie-purple);
+          border-color: rgba(255, 255, 255, 0.25);
+          box-shadow: 0 4px 14px rgba(145, 39, 143, 0.4);
+        }
+
+        .btn-sim.accent {
+          background: var(--wizzmie-yellow);
+          color: #111827;
+          border-color: var(--wizzmie-yellow);
+        }
+
+        .speed-select {
+          background: rgba(255, 255, 255, 0.08);
+          border: 1px solid rgba(255, 255, 255, 0.18);
+          color: #ffffff;
+          border-radius: 10px;
+          padding: 8px 10px;
+          font-family: inherit;
+          font-size: 0.8rem;
+          font-weight: 600;
+          outline: none;
+          cursor: pointer;
+        }
+
+        .speed-select option {
+          background: #141418;
+          color: #ffffff;
+        }
+
+        .sim-grid {
+          display: grid;
+          grid-template-columns: 280px 1fr 310px;
+          gap: 14px;
+          flex: 1;
+          min-height: 0;
+        }
+
+        .glass-panel {
+          background: var(--glass-bg);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          border: 1px solid var(--glass-border);
+          border-radius: 18px;
+          padding: 18px;
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          min-height: 0;
+        }
+
+        .panel-title {
+          font-size: 0.86rem;
+          font-weight: 600;
+          color: #ffffff;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          padding-bottom: 8px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .param-group {
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
+        }
+
+        .param-label {
+          display: flex;
+          justify-content: space-between;
+          font-size: 0.78rem;
+          color: var(--text-secondary);
+        }
+
+        .param-label strong {
+          color: var(--wizzmie-yellow);
+          font-weight: 600;
+        }
+
+        .param-slider {
+          width: 100%;
+          accent-color: #F266C4;
+          cursor: pointer;
+        }
+
+        .status-box {
+          margin-top: auto;
+          background: rgba(255, 255, 255, 0.04);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 12px;
+          padding: 12px;
+          font-size: 0.76rem;
+          line-height: 1.5;
+          color: var(--text-secondary);
+        }
+
+        .status-badge-inline {
+          display: inline-block;
+          font-weight: 700;
+          padding: 2px 8px;
+          border-radius: 6px;
+          margin-bottom: 4px;
+          font-size: 0.72rem;
+        }
+
+        .status-stable {
+          background: rgba(16, 185, 129, 0.2);
+          color: #34d399;
+        }
+
+        .status-overload {
+          background: rgba(239, 68, 68, 0.22);
+          color: #f87171;
+        }
+
+        .stage-wrapper {
+          display: flex;
+          flex-direction: column;
+          gap: 16px;
+          flex: 1;
+          justify-content: flex-start;
+        }
+
+        .counters-row {
+          display: grid;
+          grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+          gap: 10px;
+        }
+
+        .counter-box {
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          border-radius: 14px;
+          padding: 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          transition: border-color 0.25s ease, background 0.25s ease;
+        }
+
+        .counter-box.busy {
+          border-color: rgba(242, 102, 196, 0.65);
+          background: rgba(242, 102, 196, 0.1);
+        }
+
+        .counter-head {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          font-size: 0.76rem;
+          font-weight: 600;
+        }
+
+        .counter-state {
+          font-size: 0.68rem;
+          padding: 2px 7px;
+          border-radius: 999px;
+          background: rgba(255, 255, 255, 0.1);
+          color: var(--text-muted);
+        }
+
+        .counter-box.busy .counter-state {
+          background: rgba(242, 102, 196, 0.25);
+          color: #F266C4;
+        }
+
+        .counter-customer {
+          font-size: 0.82rem;
+          font-weight: 600;
+          color: #ffffff;
+          min-height: 20px;
+        }
+
+        .progress-track {
+          width: 100%;
+          height: 6px;
+          background: rgba(255, 255, 255, 0.1);
+          border-radius: 999px;
+          overflow: hidden;
+        }
+
+        .progress-fill {
+          height: 100%;
+          width: 0%;
+          background: linear-gradient(90deg, #F266C4, #ffd100);
+          transition: width 0.1s linear;
+        }
+
+        .mini-log-scroll {
+          max-height: 225px;
+          overflow-y: auto;
+          overflow-x: hidden;
+          padding-right: 6px;
+        }
+
+        .mini-log-scroll::-webkit-scrollbar {
+          width: 6px;
+          background: transparent;
+        }
+
+        .mini-log-scroll::-webkit-scrollbar-track {
+          background: transparent;
+        }
+
+        .mini-log-scroll::-webkit-scrollbar-thumb {
+          background: rgba(242, 102, 196, 0.55);
+          border-radius: 999px;
+        }
+
+        .mini-log-scroll::-webkit-scrollbar-thumb:hover {
+          background: #F266C4;
+        }
+
+        .mini-log {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 0.74rem;
+        }
+
+        .mini-log th {
+          position: sticky;
+          top: 0;
+          z-index: 2;
+          background: #141418;
+          text-align: left;
+          color: var(--text-muted);
+          padding: 6px 4px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+        }
+
+        .mini-log td {
+          padding: 6px 4px;
+          color: var(--text-secondary);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+          font-variant-numeric: tabular-nums;
+        }
+
+        .metrics-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 10px;
+        }
+
+        .metric-card {
+          background: rgba(255, 255, 255, 0.05);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 12px;
+          padding: 10px 12px;
+        }
+
+        .metric-label {
+          font-size: 0.7rem;
+          color: var(--text-muted);
+          margin-bottom: 4px;
+        }
+
+        .metric-val {
+          font-size: 1.15rem;
+          font-weight: 700;
+          color: #ffffff;
+          font-variant-numeric: tabular-nums;
+        }
+
+        .metric-sub {
+          font-size: 0.68rem;
+          color: var(--wizzmie-pink);
+          margin-top: 2px;
+        }
+
+        .theory-compare {
+          background: rgba(255, 255, 255, 0.04);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 12px;
+          padding: 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          font-size: 0.76rem;
+        }
+
+        .compare-row {
+          display: flex;
+          justify-content: space-between;
+          color: var(--text-secondary);
+        }
+
+        .compare-row strong {
+          color: var(--wizzmie-yellow);
+          font-variant-numeric: tabular-nums;
+        }
+
+        @media (max-width: 1080px) {
+          html, body { overflow-y: auto; }
+          .hero-viewport { min-height: 100vh; height: auto; }
+          .jumbotron-inner { height: auto; min-height: calc(100vh - (var(--frame-gap) * 2)); }
+          .sim-grid { grid-template-columns: 1fr; }
+        }
+    /* === DES ITERATION CELL TABLE (PENGGANTI JALUR FIFO) === */
+        .des-inline-section {
+          margin: 0;
+          padding: 18px;
+          background: var(--glass-bg);
+          backdrop-filter: blur(18px);
+          -webkit-backdrop-filter: blur(18px);
+          border: 1px solid var(--glass-border);
+          border-radius: 18px;
+          width: 100%;
+        }
+        .des-toolbar {
+          display: flex;
+          flex-wrap: wrap;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          margin-bottom: 10px;
+        }
+        .des-nav-group {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+        .des-btn {
+          background: rgba(255, 255, 255, 0.07);
+          color: #f3f4f6;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          border-radius: 7px;
+          padding: 5px 10px;
+          font-size: 0.78rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.15s ease;
+        }
+        .des-btn:hover:not(:disabled) {
+          background: rgba(236, 72, 153, 0.22);
+          border-color: var(--wizzmie-pink, #ec4899);
+        }
+        .des-btn:disabled {
+          opacity: 0.4;
+          cursor: not-allowed;
+        }
+        .des-btn.active {
+          background: var(--wizzmie-pink, #ec4899);
+          border-color: var(--wizzmie-pink, #ec4899);
+          color: #fff;
+        }
+        .des-select, .des-input-num {
+          background: #14161f;
+          color: #f9fafb;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          border-radius: 7px;
+          padding: 4px 8px;
+          font-size: 0.78rem;
+        }
+        .des-input-num {
+          width: 64px;
+          text-align: center;
+        }
+
+        .des-cells-container {
+          display: flex;
+          flex-direction: column;
+          gap: 14px;
+          width: 100%;
+        }
+        .des-cell-wrapper {
+          width: 100%;
+          overflow: visible;
+          border: 1px solid rgba(255, 255, 255, 0.15);
+          border-radius: 9px;
+          background: rgba(15, 17, 26, 0.9);
+          transition: border-color 0.2s ease, box-shadow 0.2s ease;
+          cursor: pointer;
+        }
+        .des-cell-wrapper.active-cell {
+          border-color: var(--wizzmie-pink, #ec4899);
+          box-shadow: 0 0 0 1px rgba(236, 72, 153, 0.45);
+        }
+        .des-form-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 0.78rem;
+          color: #e5e7eb;
+        }
+        .des-form-table th,
+        .des-form-table td {
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          padding: 5px 7px;
+          text-align: center;
+          vertical-align: middle;
+        }
+        .des-cell-title {
+          font-weight: 700;
+          font-size: 0.86rem;
+          color: #ffffff;
+          background: rgba(236, 72, 153, 0.14);
+          width: 84px;
+        }
+        .des-event-badge {
+          display: inline-block;
+          margin-top: 4px;
+          padding: 2px 6px;
+          border-radius: 4px;
+          font-size: 0.68rem;
+          font-weight: 600;
+        }
+        .des-event-badge.arrival {
+          background: rgba(16, 185, 129, 0.18);
+          color: #34d399;
+          border: 1px solid rgba(16, 185, 129, 0.35);
+        }
+        .des-event-badge.departure {
+          background: rgba(245, 158, 11, 0.18);
+          color: #fbbf24;
+          border: 1px solid rgba(245, 158, 11, 0.35);
+        }
+        .des-event-badge.init {
+          background: rgba(148, 163, 184, 0.18);
+          color: #cbd5e1;
+          border: 1px solid rgba(148, 163, 184, 0.35);
+        }
+        .des-sec-header {
+          font-weight: 700;
+          color: #f9fafb;
+          background: rgba(255, 255, 255, 0.05);
+        }
+        .des-sub-label {
+          font-size: 0.72rem;
+          font-weight: 600;
+          color: #9ca3af;
+          background: rgba(255, 255, 255, 0.02);
+        }
+        .des-val-box {
+          background: rgba(56, 189, 248, 0.12);
+          color: #7dd3fc;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          font-weight: 700;
+          font-size: 0.82rem;
+        }
+        .des-val-box.highlight {
+          background: rgba(236, 72, 153, 0.18);
+          color: #f9a8d4;
+        }
+        .des-stack-list {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          align-items: center;
+          justify-content: flex-start;
+          min-height: 84px;
+          padding: 3px 2px;
+        }
+        .des-slot-item {
+          width: 92%;
+          padding: 2px 5px;
+          border-radius: 4px;
+          background: rgba(56, 189, 248, 0.14);
+          border: 1px solid rgba(56, 189, 248, 0.3);
+          color: #e0f2fe;
+          font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+          font-size: 0.74rem;
+        }
+        .des-slot-item.server {
+          background: rgba(236, 72, 153, 0.16);
+          border-color: rgba(236, 72, 153, 0.38);
+          color: #fce7f3;
+        }
+        .des-slot-empty {
+          color: #6b7280;
+          font-size: 0.74rem;
+          font-style: italic;
+        }
+        .des-bool-true {
+          color: #34d399;
+          font-weight: 700;
+          font-size: 0.74rem;
+        }
+        .des-bool-false {
+          color: #9ca3af;
+          font-size: 0.74rem;
+        }
+
+        /* === STEP CHARTS Q(t) & B(t) === */
+        .des-charts-grid {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+          gap: 14px;
+          width: 100%;
+        }
+
+        @media (max-width: 1080px) {
+          .des-charts-grid {
+            grid-template-columns: 1fr;
+          }
+        }
+
+        .chart-scroll-wrap {
+          display: flex;
+          align-items: stretch;
+          width: 100%;
+          background: rgba(10, 12, 20, 0.55);
+          border: 1px solid rgba(255, 255, 255, 0.1);
+          border-radius: 12px;
+          overflow: hidden;
+        }
+
+        .chart-yaxis-fixed {
+          flex: 0 0 42px;
+          width: 42px;
+          height: 200px;
+          display: block;
+          background: rgba(10, 12, 20, 0.88);
+          border-right: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .chart-scroll-x {
+          flex: 1;
+          overflow-x: auto;
+          overflow-y: hidden;
+          background: transparent;
+          padding-bottom: 2px;
+        }
+
+        .chart-scroll-x canvas {
+          display: block;
+          height: 200px;
+          cursor: crosshair;
+        }
+
+        /* Scrollbar Horizontal Transparan + Pink Wizzmie untuk Q(t) */
+        .chart-scroll-x.scroll-q {
+          scrollbar-width: thin;
+          scrollbar-color: #F266C4 transparent;
+        }
+        .chart-scroll-x.scroll-q::-webkit-scrollbar {
+          height: 7px;
+          background: transparent;
+        }
+        .chart-scroll-x.scroll-q::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .chart-scroll-x.scroll-q::-webkit-scrollbar-thumb {
+          background: #F266C4;
+          border-radius: 999px;
+        }
+        .chart-scroll-x.scroll-q::-webkit-scrollbar-thumb:hover {
+          background: #ff85d8;
+        }
+
+        /* Scrollbar Horizontal Transparan + Ungu Wizzmie untuk B(t) */
+        .chart-scroll-x.scroll-b {
+          scrollbar-width: thin;
+          scrollbar-color: #b85cb5 transparent;
+        }
+        .chart-scroll-x.scroll-b::-webkit-scrollbar {
+          height: 7px;
+          background: transparent;
+        }
+        .chart-scroll-x.scroll-b::-webkit-scrollbar-track {
+          background: transparent;
+        }
+        .chart-scroll-x.scroll-b::-webkit-scrollbar-thumb {
+          background: linear-gradient(90deg, #b85cb5, #91278f);
+          border-radius: 999px;
+        }
+        .chart-scroll-x.scroll-b::-webkit-scrollbar-thumb:hover {
+          background: #c76ec4;
+        }
+
+        .des-chart-tooltip {
+          position: fixed;
+          pointer-events: none;
+          background: rgba(15, 17, 26, 0.96);
+          border: 1px solid rgba(255, 255, 255, 0.2);
+          border-radius: 8px;
+          padding: 8px 11px;
+          font-size: 0.75rem;
+          color: #f3f4f6;
+          box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+          display: none;
+          z-index: 9999;
+          line-height: 1.45;
+        }
+
+        /* === MULTI-SCENARIO TABS, PARAMETER MANUAL & TABEL PERBANDINGAN === */
+        .scenario-info {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-wrap: wrap;
+        }
+
+        .scenario-tabs-bar {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-wrap: wrap;
+        }
+
+        .scenario-tab {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 5px 11px;
+          border-radius: 999px;
+          border: 1px solid rgba(255, 255, 255, 0.16);
+          background: rgba(255, 255, 255, 0.06);
+          color: var(--text-secondary);
+          font-family: inherit;
+          font-size: 0.76rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: all 0.2s ease;
+        }
+
+        .scenario-tab:hover {
+          background: rgba(255, 255, 255, 0.14);
+          color: #ffffff;
+        }
+
+        .scenario-tab.active {
+          background: var(--wizzmie-purple);
+          border-color: rgba(242, 102, 196, 0.7);
+          color: #ffffff;
+          box-shadow: 0 4px 12px rgba(145, 39, 143, 0.4);
+        }
+
+        .scenario-tab .tab-model {
+          font-size: 0.68rem;
+          padding: 1px 6px;
+          border-radius: 999px;
+          background: rgba(0, 0, 0, 0.32);
+          color: var(--wizzmie-yellow);
+        }
+
+        .scenario-tab .tab-close {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          width: 15px;
+          height: 15px;
+          border-radius: 50%;
+          font-size: 0.72rem;
+          line-height: 1;
+          color: rgba(255, 255, 255, 0.75);
+          background: rgba(255, 255, 255, 0.1);
+        }
+
+        .scenario-tab .tab-close:hover {
+          background: rgba(239, 68, 68, 0.75);
+          color: #ffffff;
+        }
+
+        .btn-sim.add-scenario {
+          background: rgba(242, 102, 196, 0.16);
+          border-color: rgba(242, 102, 196, 0.55);
+          color: #f9a8d4;
+        }
+
+        .btn-sim.add-scenario:hover {
+          background: rgba(242, 102, 196, 0.3);
+          color: #ffffff;
+        }
+
+        .param-lock-note {
+          font-size: 0.72rem;
+          padding: 7px 10px;
+          border-radius: 9px;
+          background: rgba(255, 209, 0, 0.1);
+          border: 1px solid rgba(255, 209, 0, 0.28);
+          color: #fde68a;
+          line-height: 1.4;
+        }
+
+        .param-lock-note.unlocked {
+          background: rgba(56, 189, 248, 0.1);
+          border-color: rgba(56, 189, 248, 0.28);
+          color: #bae6fd;
+        }
+
+        .param-input-grid {
+          display: grid;
+          grid-template-columns: 1fr 1fr;
+          gap: 8px;
+        }
+
+        .param-field {
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+        }
+
+        .param-field label {
+          font-size: 0.7rem;
+          color: var(--text-muted);
+        }
+
+        .param-num-input {
+          width: 100%;
+          background: rgba(12, 14, 22, 0.85);
+          border: 1px solid rgba(255, 255, 255, 0.18);
+          border-radius: 8px;
+          padding: 6px 8px;
+          color: #ffffff;
+          font-family: inherit;
+          font-size: 0.78rem;
+          font-weight: 600;
+          font-variant-numeric: tabular-nums;
+          outline: none;
+        }
+
+        .param-num-input:focus {
+          border-color: var(--wizzmie-pink);
+        }
+
+        .param-num-input:disabled,
+        .param-slider:disabled {
+          opacity: 0.48;
+          cursor: not-allowed;
+        }
+
+        .btn-reset-param {
+          background: rgba(255, 255, 255, 0.06);
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          color: var(--text-secondary);
+          border-radius: 8px;
+          padding: 5px 9px;
+          font-family: inherit;
+          font-size: 0.72rem;
+          font-weight: 600;
+          cursor: pointer;
+          transition: background 0.2s ease;
+        }
+
+        .btn-reset-param:hover:not(:disabled) {
+          background: rgba(255, 255, 255, 0.14);
+          color: #ffffff;
+        }
+
+        .btn-reset-param:disabled {
+          opacity: 0.4;
+          cursor: not-allowed;
+        }
+
+        .comparison-table-wrap {
+          width: 100%;
+          overflow-x: auto;
+        }
+
+        .comparison-table {
+          width: 100%;
+          border-collapse: collapse;
+          font-size: 0.76rem;
+          min-width: 780px;
+        }
+
+        .comparison-table th {
+          text-align: left;
+          color: var(--text-muted);
+          font-weight: 600;
+          padding: 8px 10px;
+          border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+          white-space: nowrap;
+        }
+
+        .comparison-table td {
+          padding: 9px 10px;
+          color: var(--text-secondary);
+          border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+        }
+
+        .comparison-table tbody tr {
+          cursor: pointer;
+          transition: background 0.18s ease;
+        }
+
+        .comparison-table tbody tr:hover {
+          background: rgba(255, 255, 255, 0.05);
+        }
+
+        .comparison-table tbody tr.active-row {
+          background: rgba(242, 102, 196, 0.12);
+        }
+
+        .comp-pill {
+          display: inline-block;
+          padding: 2px 8px;
+          border-radius: 999px;
+          font-size: 0.69rem;
+          font-weight: 700;
+        }
+
+        .comp-pill.stable {
+          background: rgba(16, 185, 129, 0.2);
+          color: #34d399;
+        }
+
+        .comp-pill.overload {
+          background: rgba(239, 68, 68, 0.22);
+          color: #f87171;
+        }
+
+        /* === KUNCI LAYOUT CARD SEIMBANG & ISI TIDAK TERPOTONG === */
+        .sim-grid {
+          grid-template-columns: 265px minmax(0, 1fr) 285px !important;
+          align-items: stretch;
+        }
+
+        @media (max-width: 1180px) {
+          .sim-grid {
+            grid-template-columns: 1fr !important;
+          }
+        }
+
+        .sim-grid > .glass-panel {
+          min-width: 0;
+        }
+
+        .sim-grid > .glass-panel:last-child {
+          padding: 14px;
+        }
+
+        .metrics-grid {
+          grid-template-columns: 1fr !important;
+          gap: 8px;
+          align-items: stretch;
+        }
+
+       .metric-card {
+          min-width: 0;
+          height: 76px;
+          padding: 8px 10px;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+          text-align: center;
+          gap: 3px;
+        }
+
+        .metric-label {
+          font-size: 0.7rem;
+          line-height: 1.2;
+          white-space: nowrap;
+        }
+
+        .metric-value,
+        .metric-sub,
+        .counter-customer,
+        #simClockDisplay {
+          font-variant-numeric: tabular-nums;
+        }
+
+        .metric-value {
+          font-size: 1.08rem;
+          font-weight: 800;
+          line-height: 1.15;
+          letter-spacing: -0.02em;
+          white-space: nowrap;
+        }
+
+        .metric-sub {
+          font-size: 0.63rem;
+          font-weight: 600;
+          line-height: 1.25;
+          min-height: auto;
+          white-space: normal;
+          overflow-wrap: break-word;
+        }
+
+        .sim-grid > .glass-panel:last-child .compare-row {
+          font-size: 0.71rem;
+          gap: 6px;
+        }
+        .counter-box {
+          min-width: 0;
+        }
+
+        .counter-customer {
+          white-space: nowrap;
+          overflow: hidden;
+          text-overflow: ellipsis;
+        }
+
+        /* === JARAK & GAYA JUDUL GRAFIK Q(t) DAN B(t) === */
+        .des-chart-block {
+          margin-top: 14px;
+          min-width: 0;
+        }
+
+        .des-chart-header {
+          display: flex;
+          justify-content: space-between;
+          align-items: center;
+          gap: 8px;
+          margin-bottom: 8px;
+          font-size: 0.8rem;
+          font-weight: 700;
+          color: #ffffff;
+          letter-spacing: 0.01em;
+        }
+
+        .des-chart-badge {
+          font-size: 0.74rem;
+          font-weight: 700;
+          font-variant-numeric: tabular-nums;
+          white-space: nowrap;
+        }
+
+        .des-chart-badge.pink {
+          color: var(--wizzmie-pink);
+        }
+
+        .des-chart-badge.purple {
+          color: #c084fc;
+        }
+
+        .des-chart-block .chart-yaxis-fixed,
+        .des-chart-block .chart-scroll-x canvas {
+          height: 172px !important;
+        }
+
+        .des-chart-block .chart-yaxis-fixed {
+          align-self: flex-start;
+        }
+
+        .des-chart-block .chart-scroll-x {
+          height: 182px !important;
+          padding-bottom: 10px;
+        }
+
+        /* === RATA KIRI-KANAN & KUNCI POSISI TEKS CARD PROFIL DATASET & BENCHMARK ANALITIK === */
+        .theory-compare {
+          padding: 11px 12px;
+          gap: 7px;
+          font-size: 0.71rem;
+        }
+
+        .theory-compare > div:first-child {
+          text-align: left;
+          line-height: 1.35;
+        }
+
+        .theory-compare .compare-row {
+          display: flex;
+          justify-content: space-between;
+          align-items: baseline;
+          gap: 10px;
+          font-size: 0.71rem;
+          line-height: 1.35;
+        }
+
+        .theory-compare .compare-row span {
+          flex: 1;
+          min-width: 0;
+          text-align: left;
+        }
+
+        .theory-compare .compare-row strong {
+          flex-shrink: 0;
+          text-align: right;
+          white-space: nowrap;
+          font-variant-numeric: tabular-nums;
+        }
+
+        /* === JARAK LEGA ANTARA FRAME 1 & FRAME 2 === */
+        .jumbotron-inner {
+          min-height: auto !important;
+          margin-bottom: 56px !important;
+        }
+
+        .des-frame {
+          margin-top: 0 !important;
+        }
+
+        /* === ANIMASI KEMUNCULAN KONTEN SEPERTI HOME (TANPA FRAME & LOADER) === */
+        .jumbotron-inner,
+        .des-frame {
+          opacity: 0;
+          transform: translateY(12px);
+          transition:
+            opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+            transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .des-frame {
+          transition-delay: 0.1s;
+        }
+
+        .jumbotron-inner.revealed,
+        .des-frame.revealed {
+          opacity: 1;
+          transform: translateY(0);
+        }
+
+        .jumbotron-inner.leaving,
+        .des-frame.leaving {
+          opacity: 0;
+          transform: translateY(8px);
+          transition:
+            opacity 0.35s ease,
+            transform 0.35s ease;
+          transition-delay: 0s;
+        }
+
+        .nav-links a {
+          transition:
+            background 0.35s ease,
+            color 0.35s ease,
+            box-shadow 0.35s ease;
+        }
+
+        /* === HILANGKAN SIMBOL | PADA HORIZONTAL SCROLL & AREA NON-TEKS === */
+        * {
+          caret-color: transparent;
+          user-select: none;
+          -webkit-user-select: none;
+        }
+
+        [class*="scroll"],
+        [class*="scroll"] *,
+        input[type="range"],
+        button,
+        label {
+          caret-color: transparent !important;
+        }
+
+        input[type="text"],
+        input[type="number"]:not([readonly]),
+        textarea {
+          user-select: text;
+          -webkit-user-select: text;
+          caret-color: auto;
+        }
+      </style>
+  </head>
+  <body>
+    <main class="hero-viewport">
+      <video id="bgVideoA" class="bg-video" muted playsinline preload="auto">
+        <source src="./asset/bgweb.mp4" type="video/mp4" />
+      </video>
+      <video id="bgVideoB" class="bg-video" muted playsinline preload="auto">
+        <source src="./asset/bgweb.mp4" type="video/mp4" />
+      </video>
+
+      <svg class="frame-svg" aria-hidden="true">
+        <rect id="frameRect" class="frame-rect" x="1" y="1" rx="32" ry="32" />
+      </svg>
+
+      <header class="navbar">
+        <a href="index.html" class="brand" title="Kembali ke Home">
+          <img src="./asset/logo.png" alt="Logo Wizzmie" class="brand-logo" />
+        </a>
+
+        <nav>
+          <ul class="nav-links">
+            <li><a href="index.html"><b>Home</b></a></li>
+            <li><a href="ramai.html" class="active"><b>Ramai</b></a></li>
+            <li><a href="sedang.html"><b>Sedang</b></a></li>
+            <li><a href="sepi.html"><b>Sepi</b></a></li>
+            <li><a href="informasi.html"><b>Informasi</b></a></li>
+          </ul>
+        </nav>
+      </header>
+
+      <div class="jumbotron-inner">
+
+        <section class="sim-workspace">
+          <div class="sim-topbar">
+            <div class="scenario-info">
+              <span class="scenario-pill">Skenario Ramai</span>
+              <div class="scenario-tabs-bar" id="scenarioTabsBar"></div>
+            </div>
+
+            <div class="sim-controls">
+              <button type="button" class="btn-sim add-scenario" id="addScenarioBtn">+ Add Skenario</button>
+              <select id="speedSelect" class="speed-select" title="Kecepatan Simulasi">
+                <option value="1">Kecepatan 1x</option>
+                <option value="3" selected>Kecepatan 3x</option>
+                <option value="8">Kecepatan 8x</option>
+                <option value="20">Kecepatan 20x</option>
+              </select>
+              <button class="btn-sim primary" id="toggleSimBtn">▶ Mulai</button>
+              <button class="btn-sim accent" id="instantSimBtn">⚡ Simulasi 200 Pelanggan</button>
+              <button class="btn-sim" id="resetSimBtn">↺ Reset</button>
+            </div>
+          </div>
+
+          <div class="sim-grid">
+            <div class="glass-panel">
+              <div class="panel-title">
+                <span>Kapasitas & Profil Dataset</span>
+                <span id="kendallModelBadge" style="color: var(--wizzmie-pink); font-size: 0.78rem;">M/M/1</span>
+              </div>
+
+              <div id="paramLockBanner" class="param-lock-note">
+                <strong>Skenario 1 (Base M/M/1):</strong> Parameter standar asli terkunci sesuai teori. Klik <strong>+ Add Skenario</strong> untuk eksperimen parameter.
+              </div>
+
+              <div class="theory-compare">
+                <div style="font-weight: 600; color: #ffffff; margin-bottom: 2px;">Profil Dataset Ramai (1.000 Data)</div>
+                <div class="compare-row">
+                  <span>Laju Kedatangan (λ):</span>
+                  <strong id="lambdaVal">0.7436 plg/menit</strong>
+                </div>
+                <div class="compare-row">
+                  <span>Laju Layanan (μ):</span>
+                  <strong id="muVal">0.6778 plg/menit</strong>
+                </div>
+                <div class="compare-row">
+                  <span>Rata-rata Antar Datang:</span>
+                  <strong id="meanArrivalVal">1.34 menit</strong>
+                </div>
+                <div class="compare-row">
+                  <span>Rata-rata Durasi Layanan:</span>
+                  <strong id="meanServiceVal">1.48 menit</strong>
+                </div>
+              </div>
+
+              <div class="param-group">
+                <label class="param-label">
+                  <span>Jumlah Kasir (c)</span>
+                  <strong id="serversVal">1 kasir</strong>
+                </label>
+                <input type="range" id="serversInput" class="param-slider" min="1" max="5" value="1" />
+              </div>
+
+              <div class="param-input-grid">
+                <div class="param-field">
+                  <label for="customLambdaInput">Target λ (plg/mnt)</label>
+                  <input type="number" id="customLambdaInput" class="param-num-input" step="0.01" min="0.05" max="10" />
+                </div>
+                <div class="param-field">
+                  <label for="customMuInput">Target μ (plg/mnt)</label>
+                  <input type="number" id="customMuInput" class="param-num-input" step="0.01" min="0.05" max="10" />
+                </div>
+              </div>
+              
+              <button type="button" class="btn-reset-param" id="resetDefaultParamBtn">↺ Kembalikan λ & μ Bawaan Dataset</button>
+
+              <div class="status-box">
+                <span class="status-badge-inline status-overload" id="stabilityBadge">Overload (ρ = 109.7%)</span>
+                <div id="stabilityNote">Model M/M/1: kedatangan melebihi kapasitas kasir.</div>
+              </div>
+            </div>
+            <div class="glass-panel">
+              <div class="panel-title">
+                <span>Visualisasi Antrean Kasir Wizzmie</span>
+                <span id="simClockDisplay" style="color: var(--wizzmie-yellow); font-variant-numeric: tabular-nums;">Waktu: 00:00 mnt</span>
+              </div>
+              <div class="stage-wrapper">
+                <div class="counters-row" id="countersContainer"></div>
+
+                <div class="des-chart-block">
+                  <div class="des-chart-header">
+                    <span>Grafik Q(t) — Panjang Antrean</span>
+                    <span id="qChartBadge" class="des-chart-badge pink">Maks: 0 org</span>
+                  </div>
+                  <div class="chart-scroll-wrap">
+                    <canvas id="qYAxisCanvas" class="chart-yaxis-fixed"></canvas>
+                    <div class="chart-scroll-x scroll-q" id="qScrollContainer">
+                      <canvas id="qPlotCanvas"></canvas>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="des-chart-block">
+                  <div class="des-chart-header">
+                    <span>Grafik B(t) — Status Kasir Sibuk</span>
+                    <span id="bChartBadge" class="des-chart-badge purple">Maks: 0 kasir</span>
+                  </div>
+                  <div class="chart-scroll-wrap">
+                    <canvas id="bYAxisCanvas" class="chart-yaxis-fixed"></canvas>
+                    <div class="chart-scroll-x scroll-b" id="bScrollContainer">
+                      <canvas id="bPlotCanvas"></canvas>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="glass-panel">
+              <div class="panel-title"><span>Metrik Performa Antrean</span></div>
+              <!---->
+              <div class="metrics-grid">
+              <div class="metric-card">
+                <div class="metric-label">Rata-rata Delay d̂(n)</div>
+                <div class="metric-value" id="metricDHat">0.00 mnt</div>
+                <div class="metric-sub" id="metricDHatSub">0.00 / 0 (Cell #0)</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Rata-rata Antrean q̂(n)</div>
+                <div class="metric-value" id="metricQHat">0.00 org</div>
+                <div class="metric-sub" id="metricQHatSub">0.00 / 0.00 (Cell #0)</div>
+              </div>
+              <div class="metric-card">
+                <div class="metric-label">Utilisasi Server û(n)</div>
+                <div class="metric-value" id="metricUHat">0.00</div>
+                <div class="metric-sub" id="metricUHatSub">0.00 / 0.00 • 0.0%</div>
+              </div>
+            </div>
+              <!---->
+              <div class="theory-compare">
+                <div style="font-weight: 600; color: #ffffff; margin-bottom: 2px;">
+                  Benchmark Analitik <span id="theoryModelTag" style="color: var(--wizzmie-pink);">Model M/M/2</span>
+                </div>
+                <div class="compare-row">
+                  <span>Prob. Sistem Kosong (P₀):</span>
+                  <strong id="theoryP0">29.16%</strong>
+                </div>
+                <div class="compare-row">
+                  <span>Prob. Semua Sibuk (Pw):</span>
+                  <strong id="theoryPw">38.86%</strong>
+                </div>
+                <div class="compare-row">
+                  <span>Panjang Antrean Teoritis (Lq):</span>
+                  <strong id="theoryLq">0.47 org</strong>
+                </div>
+                <div class="compare-row">
+                  <span>Waktu Tunggu Teoritis (Wq):</span>
+                  <strong id="theoryWq">0.63 mnt</strong>
+                </div>
+                <div class="compare-row">
+                  <span>Total Waktu Teoritis (W):</span>
+                  <strong id="theoryW">2.11 mnt</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
+            <div class="glass-panel">
+            <div class="panel-title">
+              <span>Perbandingan Metrik Performa DES Antar Skenario</span>
+              <span style="font-size: 0.75rem; color: var(--text-muted);">Rata-rata Delay d̂(n), Rata-rata Antrean q̂(n), & Utilisasi Server û(n)</span>
+            </div>
+
+            <div class="comparison-table-wrap">
+              <table class="comparison-table">
+                <thead>
+                  <tr>
+                    <th>Skenario</th>
+                    <th>Model</th>
+                    <th>Posisi Iterasi</th>
+                    <th>Rata-rata Delay d̂(n)</th>
+                    <th>Rata-rata Antrean q̂(n)</th>
+                    <th>Utilisasi Server û(n)</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="desMetricsComparisonBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="glass-panel bottom-log-panel">
+            <div class="panel-title">
+              <span>Log Pelanggan Selesai Dilayani</span>
+              <span id="logServedBadge" style="font-size: 0.75rem; color: var(--wizzmie-yellow);">Selesai: 0 / 1000 • Datang: 0</span>
+            </div>
+
+            <div class="mini-log-scroll">
+              <table class="mini-log">
+                <thead>
+                  <tr>
+                    <th>Pelanggan</th>
+                    <th>Datang</th>
+                    <th>Mulai Dilayani</th>
+                    <th>Tunggu Antrean</th>
+                    <th>Kasir</th>
+                  </tr>
+                </thead>
+                <tbody id="recentLogBody">
+                  <tr>
+                    <td colspan="5" style="text-align:center; color: var(--text-muted);">Menunggu data pelanggan selesai dilayani...</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+      </div>
+
+      <!-- FRAME 2: KHUSUS TABEL STATUS ITERASI DES -->
+      <section class="des-frame" id="desIterationFrame">
+        <div class="sim-topbar">
+          <div class="scenario-info">
+            <span class="scenario-pill">Log & Tracing DES</span>
+          </div>
+          <div style="font-size: 0.8rem; color: var(--text-secondary);">
+            Klik salah satu tabel cell untuk menandai iterasi yang sedang di-QC
+          </div>
+        </div>
+
+        <div class="des-inline-section">
+          <div class="des-toolbar">
+            <div class="des-nav-group">
+              <span style="font-weight: 700; font-size: 0.9rem; color: #ffffff;">Tabel Status Iterasi (Cell 1 – N)</span>
+              <span id="desTotalCellsBadge" style="font-size: 0.78rem; color: #f9a8d4; font-weight: 600;">Total: 0 Iterasi</span>
+            </div>
+
+            <div class="des-nav-group">
+              <button type="button" class="des-btn" id="desPrevBtn">◀</button>
+              <span style="font-size: 0.78rem; color: #d1d5db;">Cell #</span>
+              <input type="number" id="desJumpInput" class="des-input-num" min="0" value="0">
+              <button type="button" class="des-btn" id="desNextBtn">▶</button>
+
+              <select id="desViewMode" class="des-select" title="Mode tampilan tabel">
+                <option value="all" selected>Semua Cell (1 Cell = 1 Tabel)</option>
+                <option value="single">Fokus 1 Cell Saja</option>
+              </select>
+              <button type="button" class="des-btn active" id="desAutoFollowBtn">Auto-Follow: ON</button>
+            </div>
+          </div>
+
+          <div id="desCellsContainer" class="des-cells-container">
+            <div style="text-align: center; padding: 22px; color: #9ca3af; font-size: 0.84rem;">
+              Belum ada iterasi tercatat. Klik <strong>"Mulai"</strong> untuk menjalankan simulasi.
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // Seamless Video Background
+      const videoA = document.getElementById('bgVideoA');
+      const videoB = document.getElementById('bgVideoB');
+      const FADE_DURATION = 0.85;
+      let activeVideo = videoA, standbyVideo = videoB, isSwitching = false;
+
+      [videoA, videoB].forEach((v) => { v.muted = true; v.playsInline = true; });
+      activeVideo.style.zIndex = '2'; activeVideo.style.opacity = '1';
+      standbyVideo.style.zIndex = '1'; standbyVideo.style.opacity = '0';
+      activeVideo.play().catch(() => {});
+
+      function triggerSeamlessSwitch() {
+        if (isSwitching) return;
+        isSwitching = true;
+        const outgoing = activeVideo, incoming = standbyVideo;
+        incoming.style.transition = 'none'; incoming.style.opacity = '0';
+        incoming.style.zIndex = '2'; outgoing.style.zIndex = '1';
+        try { incoming.currentTime = 0; } catch (e) {}
+
+        const startFade = () => {
+          void incoming.offsetWidth;
+          incoming.style.transition = `opacity ${FADE_DURATION}s ease-in-out`;
+          incoming.style.opacity = '1';
+          setTimeout(() => {
+            outgoing.pause();
+            try { outgoing.currentTime = 0; } catch (e) {}
+            outgoing.style.transition = 'none'; outgoing.style.opacity = '0';
+            activeVideo = incoming; standbyVideo = outgoing; isSwitching = false;
+          }, FADE_DURATION * 1000 + 60);
+        };
+
+        const p = incoming.play();
+        if (p !== undefined) p.then(startFade).catch(() => { isSwitching = false; });
+        else startFade();
+      }
+
+      function monitorVideoLoop() {
+        const d = activeVideo.duration, t = activeVideo.currentTime;
+        if (Number.isFinite(d) && d > FADE_DURATION * 2) {
+          if (!isSwitching && (d - t <= FADE_DURATION || activeVideo.ended)) triggerSeamlessSwitch();
+        } else if (activeVideo.ended) {
+          activeVideo.currentTime = 0; activeVideo.play().catch(() => {});
+        }
+        requestAnimationFrame(monitorVideoLoop);
+      }
+      requestAnimationFrame(monitorVideoLoop);
+
+      // Frame SVG
+      const frameSvg = document.querySelector('.frame-svg');
+      const frameRect = document.getElementById('frameRect');
+      function resizeFrame() {
+        const w = frameSvg.clientWidth, h = frameSvg.clientHeight;
+        const r = Math.min(34, Math.max(20, w * 0.025));
+        frameRect.setAttribute('width', Math.max(0, w - 2));
+        frameRect.setAttribute('height', Math.max(0, h - 2));
+        frameRect.setAttribute('rx', r);
+        frameRect.setAttribute('ry', r);
+      }
+      window.addEventListener('resize', resizeFrame);
+      resizeFrame();
+
+      // =========================================================================
+      // DATASET ASLI KONDISI RAMAI (1000 DATA LCG - PRESISI PENUH)
+      // Kolom Kedatangan (A_i dalam menit) & Kolom Service (S_i dalam menit)
+      // =========================================================================
+      const DATASET_KEDATANGAN = [
+        0.5513573098072643, 1.5489828022542842, 0.5125249667132129, 2.9167211908996444, 0.8612066585207956,
+        0.9309536931152278, 0.6606534006807924, 1.296465547259453, 1.773136093657172, 1.2816515939407418,
+        0.24989032054804183, 2.289582285969179, 1.5792842847887145, 0.5746962733501589, 0.30790449299597183,
+        0.015989288299774085, 0.29000452346134264, 1.0004276296433101, 0.8058034450124203, 0.6117627467895055,
+        1.807492723474496, 0.4578110606604732, 0.4350508241070834, 0.026982283771228067, 1.449345264341782,
+        1.0543221988721636, 0.4494774589014827, 0.39276646254240605, 2.2891424197867365, 5.415660700002713,
+        0.3196429310669186, 4.158033691274572, 0.6716053841789108, 1.8300857474348515, 0.7642321143365102,
+        0.8646317293018643, 1.202996754971969, 2.216937903991721, 0.5697893885644416, 0.43457656658797916,
+        1.5484358750746479, 0.03772671716212017, 0.23583618728192207, 1.227361815419767, 0.455987272409803,
+        2.705802641789488, 0.6492490425525671, 0.7816517653582359, 0.46524974901149774, 0.13160594433402356,
+        1.2048889496730675, 0.2393080510539093, 0.6264942433901985, 5.378987087135752, 1.2788645926640114,
+        2.8829687493454834, 0.7553793919721922, 1.2956586595205595, 2.474596889206487, 0.28491631218591196,
+        3.4273864104289657, 3.202920358914481, 2.1184177911432487, 0.1397566939629084, 0.7814115469457551,
+        0.9329941284445433, 1.274479972521924, 3.00292527068323, 1.031247376336612, 1.5334307120097523,
+        1.2715754724035147, 2.735692045850219, 0.07322372511832992, 0.30414847318973715, 1.0874231867963982,
+        0.7434347576509149, 5.031322753007771, 0.052860053208261246, 2.392583195547614, 1.3724247807763872,
+        0.37738180811032596, 0.42806081692720005, 0.23968665528785008, 2.2138314401685664, 0.46778686082011894,
+        3.84925617471848, 0.011494306107394638, 4.5511246476059455, 2.3861805146423403, 0.007179772809276459,
+        0.509254700273981, 4.22318025712631, 1.8529329431678043, 0.5833997411392314, 2.406425374524152,
+        0.1242617238207246, 1.0737916903020865, 0.1931525529566898, 0.9080915561686571, 2.361794815259629,
+        0.32245181214592644, 7.297977338939466, 0.2965060394811829, 1.5997629272903109, 2.661010583115566,
+        1.985347453288365, 1.0416428271146148, 1.8426098670209576, 0.3902324285889811, 0.4393099183379967,
+        1.6512019109999314, 2.0369127870393515, 0.5176879596025863, 0.6661140190285225, 0.16595890155369475,
+        2.0066700723563407, 2.6256449595318174, 0.7607955528422613, 0.01625432059397488, 1.0959399239228802,
+        1.2677255519899353, 3.6600112987922877, 1.6339405769661512, 0.41849463572069523, 1.960490548230272,
+        1.362021539821772, 1.1186449733540853, 1.2621428912315942, 0.3095110352733709, 0.11932491463212483,
+        0.6014255777429557, 0.9654295125613942, 0.7327053813149424, 0.6158255522226196, 0.37690635379416165,
+        0.1350160016585787, 1.1812099609990654, 1.3637804356932148, 3.911218743585541, 1.0783056345605861,
+        1.0288975785634662, 2.299070490693779, 0.5519163075142878, 0.1062167396171831, 0.3076259162663973,
+        0.06762691867582216, 0.10625371801618222, 0.09111987736145812, 0.540993689473804, 0.9092376045167155,
+        0.6013599776300524, 0.03907536832869562, 3.752833119099848, 4.639834193301404, 1.4969088254513763,
+        0.6439890152489745, 0.5610267918622867, 2.789580549689128, 0.6713608593868875, 0.6974893443520761,
+        0.4380706526461895, 0.13015691526888196, 0.25209458989770905, 1.6580610999653385, 2.9396091112363023,
+        0.3891222811071523, 0.10531363400594959, 0.6871087897805529, 0.12651473096667362, 5.802092413055698,
+        0.3808440328849193, 0.6033206413979805, 0.22399103465082887, 1.4200822197084841, 0.2862145681869503,
+        1.8345301017478644, 5.555293482668591, 0.1469846426857041, 0.5042993591038186, 0.2728307625963234,
+        2.877186447998925, 3.77097996827685, 4.571436219288834, 1.686870815290317, 0.6008687480575079,
+        3.321791677480802, 1.0240230555989869, 0.12281176504224775, 1.7832625247193024, 3.906857711256302,
+        2.7158716373089344, 0.33977358031121563, 0.09966901311632431, 0.2527342044568347, 0.9712948314986285,
+        1.6479104447550286, 0.3525592480787116, 2.458875844112376, 0.21354026210565785, 0.03905513906831719,
+        1.2851271820507524, 0.3962040677867873, 1.2054458466041402, 0.3391937391597027, 0.5004988873760692,
+        1.096049367498157, 3.0850900832390162, 0.12694969124114497, 0.20921820646358028, 1.6819475291951003,
+        1.9735004104806548, 0.30115520136811585, 1.1718646590098507, 0.5968182245291292, 2.5635518241205433,
+        0.08321358242510561, 2.6423473176954313, 2.902893994092634, 0.4107684725735812, 1.5253534810381122,
+        0.19904914178072838, 0.9559476168468968, 1.592417428260511, 2.4983481354836297, 0.41482597280049904,
+        1.2899617340776885, 1.480889537286735, 0.5398702643768282, 5.392494902751616, 0.19030841863576686,
+        0.13121828732846566, 0.6194500632934019, 2.679861961935857, 0.3111104500871076, 2.099792669312493,
+        1.65440806197667, 0.22530302343717312, 0.14108270176154383, 0.39374326803478693, 0.6533322543229649,
+        1.1846927159211817, 0.5470303579289755, 0.059701692842056425, 1.604685949946191, 0.7335972598196454,
+        0.21111652123822297, 0.3611786623607441, 0.8363364957340885, 2.2134218224491735, 0.40253230464351925,
+        0.8765896860228705, 0.04627975489674743, 1.2675192472988377, 0.0539495865248656, 1.85029121751784,
+        0.14198815285557237, 5.468998219056153, 0.038800174449221174, 1.0522031027612784, 3.6291486386674574,
+        1.1038448970557135, 2.881502504295452, 1.5359648600405251, 3.0976511346763766, 3.1004405460503937,
+        2.5887822942009096, 0.4657190263689914, 3.9427084303556312, 1.6319057512048796, 1.2129023581379343,
+        0.2993691581577666, 6.553246959295701, 1.3241728635770222, 1.4831316805699357, 0.5833294223234753,
+        2.1878344918409063, 0.44649343187899604, 0.7831292518555746, 0.8388018215549544, 0.7277762110098249,
+        7.936757432055617, 1.5989733929612417, 0.8682113664577136, 0.9112555481555961, 0.25126180337514,
+        1.7737890106691028, 0.07635126216646987, 2.3126430907698814, 1.6589753216575809, 0.35645626581082374,
+        1.6768612588588259, 0.6657124322286039, 0.540551015600207, 1.4174391163490938, 2.732097101865179,
+        0.13566322391795724, 0.3211362482987273, 0.9521329797150102, 0.31777701358192745, 1.098812646470444,
+        3.416411704239929, 0.28915093483648896, 2.393350199348234, 0.38583570770637543, 5.31967450745794,
+        1.7322853683431585, 1.2941308132357952, 0.24744099905974762, 4.413801946467273, 0.31578110544083093,
+        0.09804382220505611, 0.7169044138860124, 1.1929003893391703, 0.22844761097320104, 0.2926492646409139,
+        0.0027100102126436827, 1.5609348962487823, 1.3333894107087119, 1.9772135456556035, 3.2188438719624393,
+        0.649962044819359, 0.6632617160770183, 0.7059840760622392, 0.19717851849743684, 1.001352130491802,
+        2.008006644657855, 1.7732235940258532, 0.8212952641825851, 1.5566347492043866, 1.8883752812115209,
+        0.49673483117509154, 1.792992940298582, 1.3588769143844062, 2.005240160334512, 0.7186611879171407,
+        1.1280668393922908, 1.8134620115531284, 2.0439214391532134, 0.6848739132296155, 4.513344551829997,
+        0.22611772564651994, 0.2320820159876841, 1.600564782482179, 5.838365278451406, 0.3190295002773362,
+        2.514548922093479, 0.3424319858459023, 4.669341648879837, 6.262056759225876, 0.9692003636470932,
+        0.40002627304489397, 0.41131496759849384, 0.5117170872785214, 3.4672455185353126, 0.9655592854875876,
+        0.14779136109337027, 0.4927911262139214, 0.607138663057843, 1.013787232792865, 1.0640988636635091,
+        1.3367920476914348, 0.8292160404496914, 0.03562949218720862, 0.2745667749282299, 1.2943336882140375,
+        0.06447415323766036, 0.5987693896759818, 0.644562815057175, 0.8195350808580946, 0.6902571491297983,
+        3.1766683080391354, 3.1938742928664214, 0.8424363089568526, 2.09562311022023, 0.3000458672105397,
+        1.5085169482206973, 2.4886165862312395, 0.4585159677144327, 2.3038533565162984, 0.6318752394668768,
+        1.8882144742120375, 4.583450908747189, 9.69657355388317, 2.3863685771171905, 0.3643301574454217,
+        1.0022744036161264, 1.1342598671587052, 1.9685506895757119, 1.732606218349285, 0.4980875780313598,
+        1.460910534176264, 3.823604961946266, 1.8374915137889674, 1.9953355655624303, 0.7283854651155581,
+        0.18773260953553633, 0.9980820548726345, 0.7869966944130445, 0.3639424391598425, 0.20946042697605302,
+        0.08136379200095724, 0.7511157978542325, 0.015062679401828313, 0.3792773316899087, 0.7310763890308707,
+        0.6880285471824698, 1.0462268256474088, 0.14581203714487467, 3.1535576295527865, 0.4202701487263842,
+        3.069108217150727, 1.7564900651216366, 1.3038521163175159, 0.5288105839627228, 1.3098308261282638,
+        1.1862450025949896, 0.43576662892768325, 0.2950719596890244, 2.0361607252708427, 0.23673172492838615,
+        1.880302226706266, 0.4601748825428791, 1.5931676310115208, 0.36065799426833917, 0.21298163280356075,
+        0.1873496144535518, 0.38831158618021794, 0.5569727289663958, 3.4928306118621055, 0.36865145841249614,
+        1.947984977651374, 0.5509027191625436, 2.6586036059828517, 7.706391796257563, 0.34431891664742703,
+        1.8631603336735105, 0.751847439668812, 0.08222902898363875, 2.8254863449679113, 2.686705254883971,
+        0.30482136681031163, 2.585794653444132, 0.03194253798336543, 0.09948871276560815, 0.15766702833353957,
+        1.8121960964212205, 4.633730071223779, 1.0410311736459241, 5.552612028455289, 0.281643075731067,
+        0.007145251133763832, 2.160962605415756, 0.4141322981835933, 1.911351950715458, 0.5674222620178991,
+        0.11087610136334135, 0.5480960755231751, 0.34529144211602314, 3.1307303327426075, 0.18103494398280168,
+        0.45149331141217075, 0.791855898541853, 2.4413699224171284, 0.9047372209038979, 1.3252855688687724,
+        0.8925081473751452, 1.8456412377310842, 1.780108669047731, 2.298355027695877, 1.196951292397221,
+        0.911277303207217, 1.3341503393423686, 4.342527333324838, 0.685269532970817, 0.6849769165535338,
+        3.8820197680107285, 1.3223641490139637, 0.19808411670220497, 4.677401899987524, 1.7299823663033456,
+        0.45682084199270245, 0.07894139903979644, 1.7450581429434628, 1.9834201762589203, 0.05244949496495248,
+        4.63129929531175, 0.8797765320665096, 0.19136664808347248, 0.38603539031756234, 0.09804242998890178,
+        0.7410111198371216, 0.4844901112591592, 9.02686849114416, 2.86302335356282, 0.888286735675808,
+        0.24090068784927385, 0.9433992572915463, 1.2643744648926596, 0.7236916270360986, 0.0576854295256147,
+        2.3220479902493545, 1.3986764721725022, 2.5298243848931192, 0.13080991124864866, 2.1277426838140414,
+        1.0348730969607245, 3.5955769754226345, 0.8101930516855279, 1.0001463133734563, 0.29584315576254344,
+        1.8237221265297545, 0.3242205299720478, 1.0884231448193773, 1.2764440826686578, 0.21850527824297328,
+        1.5118269221032872, 1.8089917366974644, 3.3552122141103333, 0.21104250262811844, 0.14906366451905004,
+        0.32271960702989655, 3.4097048029225028, 1.0020127972377382, 0.37753632410360766, 0.5352675565696566,
+        0.1920947800745048, 3.190791550233159, 3.5397412634498977, 0.07558158236815905, 0.5451588237478028,
+        1.7250898559033736, 0.03377848552146861, 1.1480310414559827, 1.343795687966079, 1.0542260760523081,
+        4.023067691302283, 1.869465900514209, 0.2809402047551906, 0.2001895743979097, 0.3610217770971248,
+        0.06463918321298646, 0.705255490299769, 1.151063045824274, 0.14644249695055128, 1.0594455122043553,
+        0.0007910821747753218, 0.1067534932968964, 1.4020091542831203, 7.132984623734956, 0.7268169791505072,
+        0.9455404767491121, 1.7011482588370954, 4.4785897673630775, 0.563303669121824, 1.1318128295360799,
+        2.4357165971482844, 0.8995738985495731, 1.1043143917809903, 0.7922733845525557, 0.690429462657341,
+        0.33115235666995685, 3.1195857144994417, 2.325939708562579, 1.169553672002571, 0.18810683583899318,
+        1.79828248417017, 0.5865047640487797, 4.385567814572994, 0.4182579835470293, 1.019092183913123,
+        0.31834886594228395, 0.7669441138519786, 0.505227868324457, 0.06312478530738115, 3.017611142322075,
+        0.9679344525187722, 0.7365592849372281, 1.1263329749062247, 6.06146131818071, 0.5923847383328603,
+        0.41611251901910695, 0.08686428586730695, 3.519499021035836, 1.874916688829944, 1.3453016562089606,
+        0.2596058782360621, 1.1440146972304746, 0.948790299825494, 1.1403196838071534, 0.5501608437245318,
+        1.285221996849234, 0.37065645534824965, 0.638768321445977, 2.4997850442388776, 0.9811322148363327,
+        0.2509852556138886, 0.729951677497951, 3.80175230774284, 0.2921967133022622, 3.114801754686067,
+        0.27132735925850754, 0.09482406886743106, 0.008395414761361969, 1.8660449620970054, 0.6797597763235758,
+        0.188540239359024, 0.433121308682747, 1.3171791759835403, 1.8798945518503016, 0.03978742727264651,
+        0.033981087421417984, 0.0037437184852176127, 5.583366630824806, 0.28864517934112593, 2.9973577962337,
+        0.006190009456359716, 2.066032609552057, 0.9939953950078037, 0.3291123402189087, 0.325472353162868,
+        1.1802372833124188, 0.6437530647006019, 0.12466843849705286, 0.1677509957736524, 0.5029556911699966,
+        5.725066723357787, 0.44320612881999133, 1.743168827394385, 0.5128602456314008, 6.032113425455941,
+        0.2079254449958963, 1.1744594607371321, 1.8241161644943347, 0.9992331400799849, 0.019478717929924023,
+        0.6916715663634732, 0.39565707910129966, 0.9151987469326749, 0.8333624418433624, 1.3154461026698956,
+        0.98385482488713, 0.48135114614812285, 4.903800816899688, 0.466433511628704, 0.7664149325985706,
+        4.785627258222055, 0.09733707393547253, 0.4311420791303452, 0.6151038075206383, 2.1530436108935116,
+        2.297557327134931, 0.7651886459150073, 0.7735591938864637, 0.7162007327797971, 1.4376193785922011,
+        1.7572971112861984, 0.29652311963112343, 0.6801161204406362, 0.3415742853674, 1.9354614095456208,
+        1.1522919326758523, 0.7029003818129747, 0.7462757140613269, 2.599827869139437, 1.2885510123977426,
+        4.927304331520065, 0.6688437516456477, 0.21037121618450305, 1.8184913075174143, 1.872688171373437,
+        0.5977427677464558, 1.7941049474220936, 0.15856138354654412, 1.3652269754900928, 0.45015490981817385,
+        0.9537041844719626, 2.602537420963458, 0.4995844696660194, 0.3951055495214689, 0.781266489146716,
+        1.7952010028793477, 1.505170406830395, 0.6390198205076499, 0.29731877742567403, 4.086415172718443,
+        3.6583713850542527, 0.5282254247742678, 2.4419285051516866, 1.27724603677629, 0.8645996468481663,
+        0.1850411449474285, 0.4814985548747287, 2.7932815011384946, 1.0183202628004742, 0.7935266441604982,
+        1.1684415696047563, 2.7158907944629367, 1.6422458086403537, 5.202666369280696, 0.3862217054535047,
+        1.361835370875702, 0.4558705216525038, 0.03036464313823731, 0.33753303994275763, 0.479859255093709,
+        1.0911750367207196, 0.10324315307190825, 0.775398089038829, 0.5972608123067974, 3.608233161634901,
+        0.746997265263045, 0.6687112982053716, 1.4710796293895354, 0.17305754764981132, 1.0244771444609564,
+        0.06669668122549414, 2.4418040095296285, 0.32049536647788784, 0.32161955951491483, 0.3087440864150199,
+        1.1213485866437756, 2.7540903221073143, 0.7250334855049168, 3.0082082605974714, 2.0234896778492915,
+        0.813353215046573, 1.8273856334836946, 1.4952188188112563, 4.4133354189758744, 0.5703726281772329,
+        0.3363271590590907, 1.0367883161622633, 1.285189141645955, 0.4124294376056261, 1.3624648944861815,
+        0.5915292223503228, 0.47729143848012295, 2.5591907169115573, 0.12328758406699908, 0.6916926109088732,
+        5.3241078894716924, 0.5022137197493818, 1.6611480841165644, 0.0712291461586955, 0.5329605444325115,
+        0.6008307840992144, 1.1905033540928947, 0.08366333813852549, 1.7927740236265344, 0.49641658305093433,
+        1.2370801337136603, 1.3203190246613155, 0.80342767475257, 0.976203204050194, 0.294707795629332,
+        1.319627873761387, 2.0047911687556006, 0.08347206484416897, 0.04225340079663301, 0.09613577492348559,
+        1.9507705309196484, 1.9420793595307388, 0.40510043895293013, 0.6051848866388448, 0.4129032590217462,
+        1.3320804331720713, 1.2278653515486226, 0.8424541418598129, 1.6284101705648815, 1.2116674690815565,
+        1.815229351094272, 0.3975516964907969, 1.3534862243331798, 1.7343573250438857, 0.6540840372870397,
+        0.5777148938524456, 0.4731439068055148, 3.7411393081620745, 0.9227185893181736, 2.4938985118556034,
+        0.283483545123681, 0.10274678729609822, 4.206215936308332, 4.141007571355046, 0.1086026588482335,
+        1.3603271674832782, 0.2990209102851434, 0.19126948429469628, 0.39503058042920336, 7.2582036268331525,
+        0.21009807623808718, 1.6836698081770294, 1.1549534623665982, 0.19834085154379108, 2.8201942588353286,
+        1.2014415961663547, 0.09669230004452506, 0.18498899309943753, 0.7351381151701933, 3.162776728974005,
+        1.0036756932530226, 0.23275387536962833, 0.18667340877273, 0.6372965379166959, 0.28564482403266483,
+        0.3508251990303683, 2.943696967147273, 0.46183147924861406, 1.0956128032801378, 1.3736654577042808,
+        2.7896488804932518, 1.0799975379969913, 1.3093214256530523, 0.1617415575491202, 2.5811369798564967,
+        0.05435397566305628, 1.364050220048668, 1.7632052148927027, 2.357677149090455, 1.0433206536474786,
+        0.9332265455994837, 1.6060978509203383, 0.16594263117978178, 1.341860295100919, 0.12247675882100553,
+        2.9977675669486965, 0.9621543124669034, 1.3656111150373356, 0.7162639990811381, 0.39246796488965613,
+        2.034963447158342, 0.07070209241941626, 0.27945660960910773, 0.25135131474810857, 4.397151420554423,
+        1.5672473945194287, 0.6297581151775128, 1.3798093603221793, 2.2080200110086268, 2.854902026380513,
+        0.9559833864440694, 1.129693070062343, 6.420480064626392, 2.6492012896690977, 0.6897570954495506,
+        2.4048829331394868, 0.10120668265764154, 1.9813694889606277, 2.003255017256066, 1.1607297085048198,
+        0.21733695446244156, 1.074557068805973, 1.7312175262438947, 0.7127654074250207, 0.1593864931120836,
+        2.5036233156230843, 0.6171494705456757, 1.9563116728103407, 0.41865576935513416, 0.7848701448004182,
+        1.2860034475617905, 0.4955599501864674, 0.9635139950683488, 0.487320942069561, 0.911094698076474,
+        1.0788518675580998, 1.311805399961465, 1.3638904856913419, 2.548974276019118, 1.1953795153283,
+        3.081240069302935, 0.24675573187096442, 4.07498801564785, 0.13078749461009967, 1.8802401166940212,
+        4.794650579826312, 1.9860170707609361, 0.7450945947924588, 0.9354348586038961, 0.14812586440231015,
+        0.9379754850849462, 0.3833169715868517, 2.6749313306294975, 0.6263948756218756, 0.05235367958439332,
+        0.19509341017703513, 0.8104189904894653, 0.7058829584454864, 3.93553831384173, 1.980657141001919,
+        2.9562548945929716, 0.8586021076158931, 2.9123254358116597, 0.6139005631140935, 1.260085901718207,
+        0.185232377841762, 1.5454442459752833, 0.9826725144156659, 0.2613776227295223, 0.31261354626751625,
+        0.26294576963149585, 0.8338997609049575, 0.09491382050974319, 0.3371097752438956, 0.11168181691391109,
+        2.4531279098179484, 1.9513552236199607, 1.2519444187177464, 3.1188601885033846, 2.582097964482603,
+        0.3637373955063824, 5.011367820484078, 0.39955581657224815, 0.11037706024236175, 0.5823438062718094,
+        1.8359604274070733, 0.7498429571835421, 1.3583055219499862, 1.3563671686486642, 0.729839483482387,
+        1.6562167169014836, 0.29313745928704316, 2.076664696422312, 1.7648499098766746, 0.5311354237651746,
+        0.45325138746608645, 0.33947199711109377, 5.923911765528324, 0.6694451567277622, 1.0690800952068873,
+        0.47632870899140867, 3.041007262781998, 2.248463237611441, 0.7695277267919111, 0.60419392307759,
+        0.2303373284231951, 0.9254613126256255, 1.8941567036128515, 0.40663325088777524, 0.08648683348720891,
+        2.546349426915896, 2.6428987733786813, 0.8902809312778454, 0.634390713039857, 2.7108985652103446,
+        1.5441267338126408, 1.355502469154157, 4.158133001605793, 2.45747093099087, 0.9364672230827934,
+        0.47666736787428665, 0.011137283390138931, 6.957271324923291, 1.2219374675311336, 0.054563302647982224,
+        1.880581614538951, 4.710174984696601, 1.6027709281873512, 1.3887975192459117, 0.6417747660741143,
+        1.424932917688623, 0.7085314959763659, 0.5864675330514764, 1.85629396484562, 0.20893678957333797,
+        0.8460911249954366, 0.03417141215042141, 0.15730166956817643, 0.37760548346259787, 0.08338887775051204,
+        0.18576863772812946, 0.15891203057481254, 1.2098880361501259, 5.220778816122101, 1.3620911553066264,
+        0.5600019215381383, 1.1607096926589626, 11.410420780679061, 0.6943720380606349, 2.0889076316096413,
+        0.13325327730926487, 0.1123024860912742, 0.3539244983271808, 0.4878321091822421, 0.9008502198537505,
+        2.506033319635935, 0.5644278652758054, 1.2374348097922416, 1.7320517338675958, 0.04688502378043284,
+        0.5779910909371723, 2.6393654217162754, 3.4753520265328235, 0.22047842520466723, 0.584494886091047,
+        0.5706335812790729, 0.7563868794348002, 0.4759569622274482, 0.6867979342912096, 0.380559327972282
+      ];
+
+      const DATASET_SERVICE = [
+        0.6048522474438794, 1.6992714389203116, 0.5622522318529747, 3.1997133911211546, 0.9447644452234191,
+        1.0212786219226186, 0.7247526913589026, 1.4222539287047058, 1.9451729979735028, 1.4060026651429995,
+        0.27413569986183783, 2.5117269087449885, 1.7325128950247723, 0.6304556525331586, 0.33777864421854464,
+        0.017540634342051595, 0.3181419465460641, 1.097493203465889, 0.8839857857042986, 0.6711184665846215,
+        1.982863048309228, 0.502229759213587, 0.47726123156953626, 0.02960021512347561, 1.5899666602147955,
+        1.1566168438770175, 0.49308759738210667, 0.43087426857984606, 2.5112443649493548, 5.941110215687896,
+        0.3506559934844406, 4.5614630991179785, 0.7367672810178678, 2.007648139711664, 0.8383810347718287,
+        0.9485218303577668, 1.3197164125145013, 2.432034272188494, 0.6250726817485204, 0.4767409596493224,
+        1.6986714466323583, 0.0413871173162912, 0.2587179771969114, 1.3464454706204116, 0.5002290195794916,
+        2.968330663101322, 0.7122418358359691, 0.8574908114679282, 0.5103901794839278, 0.14437489045939092,
+        1.3217921956721799, 0.26252669536923334, 0.6872792731408198, 5.9008783791457775, 1.4029452576218249,
+        3.1626861498610555, 0.8286693851340898, 1.4213687534225006, 2.714692384285963, 0.31256005623524297,
+        3.7599254355242744, 3.51368077109632, 2.323955335689667, 0.15331645910043554, 0.857227286084149,
+        1.0235170286195967, 1.3981352237291822, 3.2942813427352533, 1.1313032078342198, 1.6822104213740976,
+        1.3949489171489085, 3.001120059195864, 0.0803281899346121, 0.333658200033196, 1.1929294248158369,
+        0.8155658336156646, 5.519482231651338, 0.05798875142182547, 2.624721387169621, 1.505583037233062,
+        0.41399693215232336, 0.4695930253497271, 0.2629420333319619, 2.4286264065601317, 0.5131734522403866,
+        4.222726727028564, 0.012609530622339736, 4.992693345199251, 2.617697492017901, 0.007876383685464118,
+        0.5586646708098443, 4.6329304508112905, 2.0327120636699725, 0.6400035663072884, 2.6399065908742863,
+        0.13631810368214634, 1.177975344868135, 0.2118930023730276, 0.9961983070931356, 2.5909457925033337,
+        0.35373740367565465, 8.006056901277127, 0.3252742661987543, 1.754978459045353, 2.919192695988797,
+        2.177973970270247, 1.142707267695991, 2.0213874005216104, 0.428094372304663, 0.4819335605145242,
+        1.8114082630029158, 2.234542383266133, 0.5679161593952899, 0.7307431211968827, 0.18206091186704218,
+        2.201365396910012, 2.880395755191255, 0.8346110440483865, 0.017831381151681442, 1.2022724905559865,
+        1.3907254617358522, 4.015120540468329, 1.7924721638554117, 0.45909869417956, 2.150705346781529,
+        1.4941704313599329, 1.2271804765979046, 1.38460114843423, 0.3395410597879294, 0.1309023051068631,
+        0.6597783431858792, 1.0590994261516813, 0.8037954493747217, 0.6755754619911127, 0.41347534731691166,
+        0.14811580547036743, 1.295815774825098, 1.4960999824911836, 4.2907011573480585, 1.1829272504310524,
+        1.1287254230858457, 2.5221356978365637, 0.6054654813910766, 0.11652232142541569, 0.33747303883711305,
+        0.07418835847678204, 0.11656288761968508, 0.09996069994638253, 0.5934831063463581, 0.9974555497317519,
+        0.6597063782821475, 0.04286662012619523, 4.116948312815242, 5.090009853258933, 1.6421450322465894,
+        0.7064714592043321, 0.6154599021327108, 3.0602370457281483, 0.736499031432018, 0.7651626087028488,
+        0.4805740562048203, 0.1427852706773139, 0.27655383642482995, 1.8189329584908907, 3.224821990950516,
+        0.42687651378091723, 0.11553159281999516, 0.7537748903383378, 0.1387897067814337, 6.365035111515236,
+        0.41779507611236383, 0.6618572736551092, 0.2457235594884802, 1.557864395497043, 0.3139842743348634,
+        2.012523703428417, 6.094290741111278, 0.1612456929232724, 0.5532285422044728, 0.29930191727375466,
+        3.1563428260261253, 4.1368558434011184, 5.0149756285080676, 1.850537910039684, 0.6591674876105641,
+        3.644085470394838, 1.1233779539984896, 0.13472746398214983, 1.9562819367280395, 4.285916999854186,
+        2.979376593682289, 0.3727398005208864, 0.10933930776214039, 0.2772555090003149, 1.0655338222829331,
+        1.8077974452624, 0.3867659859847991, 2.697446019200745, 0.23425881031578646, 0.04284442814036974,
+        1.409815469003828, 0.4346454043223208, 1.3224031250175652, 0.37210370081310223, 0.549059333190667,
+        1.202392552793844, 3.384418120920973, 0.13926686867787208, 0.2295174111864234, 1.8451369466235248,
+        2.164977478992545, 0.33037450875657004, 1.2855637534758315, 0.6547239657493584, 2.812278090228266,
+        0.09128730399035782, 2.89871864434712, 3.1845446232172834, 0.4506229071345245, 1.6733495044706332,
+        0.2183617023231905, 1.0486975581961315, 1.746920269704716, 2.7407480734639016, 0.45507408260205073,
+        1.4151190890100611, 1.6245714873302783, 0.5922506819590253, 5.915696778191161, 0.20877291852641303,
+        0.1439496213881764, 0.6795516379264861, 2.9398731125608655, 0.3412956563580226, 2.303523128484168,
+        1.8149254878395693, 0.24716284278431408, 0.154771121590379, 0.4319458477298326, 0.7167212174859154,
+        1.299636440851408, 0.6001054770254743, 0.06549419487037375, 1.7603791334622156, 0.8047738615738907,
+        0.2315999082121723, 0.39622169103740773, 0.9174812776871196, 2.428177046056951, 0.4415876325599214,
+        0.961639996869544, 0.0507700056978201, 1.39049914052119, 0.05918399570985984, 2.0298140270100986,
+        0.15576442324691298, 5.999622758640907, 0.04256472581279417, 1.1542921444082346, 3.981263459032109,
+        1.2109444364617172, 3.161077643728934, 1.6849904427948788, 3.3981978968611912, 3.4012579483171326,
+        2.839956523543151, 0.5109049880469154, 4.325246102115093, 1.7902399109896754, 1.3305830977486481,
+        0.32841517634073747, 7.18906973913226, 1.4526495219928015, 1.6270311725104913, 0.6399264248728843,
+        2.400107128148526, 0.489814047872778, 0.8591116497384784, 0.9201857994861566, 0.7983880308385891,
+        8.706814047452943, 1.754112320871655, 0.9524487785277401, 0.9996692825026453, 0.27564024955320043,
+        1.945889263660084, 0.0837591733982987, 2.537025166995061, 1.8199358817048916, 0.39104110829055155,
+        1.8395571855697026, 0.7303025708057769, 0.5929974824459089, 1.5549648474567483, 2.9971763190656273,
+        0.1488258238762496, 0.35229419845196314, 1.0445128093928355, 0.34860903706567786, 1.2054239363757293,
+        3.7478859185261313, 0.317205539267242, 2.6255628088109972, 0.4232710636082442, 5.8358110507877665,
+        1.9003587684776955, 1.4196926692523069, 0.2714487352010715, 4.842047034845943, 0.3464194777665443,
+        0.10755643419227776, 0.786461407563402, 1.3086404562600207, 0.2506125310438483, 0.3210432913145414,
+        0.0029729464696611895, 1.712383173879915, 1.4627602961625021, 2.169050877704563, 3.5311492484030347,
+        0.7130240164941932, 0.7276140761657918, 0.7744815339713305, 0.21630958353036037, 1.0985074031618531,
+        2.202831648914043, 1.9452689879852565, 0.9009806844303968, 1.7076658090098433, 2.0715931620776487,
+        0.5449300728867413, 1.9669564369604706, 1.4907207015217179, 2.199796748984854, 0.7883886309847264,
+        1.2375164905528404, 1.9894115010925288, 2.2422310434275508, 0.7513231769384253, 4.951247670258049,
+        0.24805659072880612, 0.2545995608737418, 1.7558581135022704, 6.4048273184300095, 0.3499830451347399,
+        2.7585207265457146, 0.3756561354160101, 5.122380242669758, 6.8696270767915095, 1.0632361406077904,
+        0.4388384555423468, 0.45122242533833845, 0.5613659686565953, 3.8036518370617096, 1.059241790177095,
+        0.1621306824450433, 0.5406037335663229, 0.666045735367106, 1.1121490098662636, 1.1673420806089254,
+        1.4664930708797814, 0.9096699667550189, 0.039086411010403804, 0.30120636461101946, 1.4199152279893676,
+        0.07072969886165485, 0.6568644409062407, 0.7071009314130061, 0.8990497209321464, 0.7572287163678098,
+        3.484881639046153, 3.5037570187811338, 0.9241729196970287, 2.2989490217425943, 0.3291575424691171,
+        1.65487942248816, 2.7300723295647655, 0.5030030592283733, 2.5273826168317695, 0.6931823554298772,
+        2.071416752926428, 5.028156032199036, 10.637374715538499, 2.617903801082004, 0.3996789570441682,
+        1.0995191589907543, 1.2443103911620614, 2.159547515953475, 1.9007107486615908, 0.5464140687668767,
+        1.6026540397548015, 4.194586728847787, 2.015772443758521, 2.188931169983083, 0.7990563972655182,
+        0.20594719390909463, 1.0949200514529291, 0.8633543273653762, 0.39925362074729454, 0.22978313292211122,
+        0.08925803934573487, 0.8239921197046393, 0.01652412206506752, 0.41607636716986984, 0.8020084056073433,
+        0.7547838863591704, 1.1477360244849582, 0.1599593164045975, 3.4595286681617963, 0.4610464747072766,
+        3.3668856289236726, 1.9269119037762514, 1.4303571728554554, 0.5801179461895094, 1.436915961505795,
+        1.3013393367169914, 0.4780464866967827, 0.3237010461291698, 2.233717353393838, 0.2597004035627172,
+        2.062736826858392, 0.5048229287475685, 1.747743260190043, 0.3956505056005564, 0.233645980517666,
+        0.2055270390803153, 0.4259871619217408, 0.6110124975001042, 3.831719300618476, 0.4044195282768777,
+        2.1369864346792147, 0.6043535505585106, 2.9165521841058997, 8.45409739698358, 0.37772614394908327,
+        2.0439317573655633, 0.8247947483956907, 0.0902072251536267, 3.0996265678843407, 2.947380369735039,
+        0.334396380540565, 2.8366790096802745, 0.03504173345421658, 0.10914151393515058, 0.17296452724763126,
+        1.9880227617052244, 5.08331348433147, 1.142036269110113, 6.091349121260621, 0.3089692370134569,
+        0.007838512576025776, 2.370628021572446, 0.4543131048412283, 2.0967991218809012, 0.6224758869183932,
+        0.1216337534744494, 0.601274594892466, 0.37879302780990015, 3.4344865738010055, 0.19859969349486212,
+        0.4952990361350113, 0.8686849913210709, 2.6782416014980965, 0.9925185205237343, 1.4538701864956318,
+        0.9791029323444317, 2.024712887196479, 1.9528220811006054, 2.521350817697049, 1.313084394474417,
+        0.9996931483182101, 1.463595053199409, 4.763857067690226, 0.7517571813224111, 0.7514361740654389,
+        4.258669177930468, 1.4506653185570426, 0.21730304657091865, 5.131222532253532, 1.8978323197757898,
+        0.5011434654871623, 0.08660061592776563, 1.914370809826687, 2.1758597009534695, 0.05753835914125749,
+        5.080646864614509, 0.9651360437296583, 0.20993382171636035, 0.4234901202417621, 0.10755490689762709,
+        0.8129070445643771, 0.5314973202438835, 9.902692132906497, 3.140805570333564, 0.9744719420441079,
+        0.2642738562899343, 1.0349317055561424, 1.3870492384844078, 0.793907143848544, 0.06328230545366367,
+        2.5473425682264543, 1.534381774925855, 2.7752782771227396, 0.14350162299351293, 2.3341849675250983,
+        1.1352807106787268, 3.9444345359311193, 0.8888012899415635, 1.0971845927427935, 0.324547066794881,
+        2.0006670943208373, 0.35567772972773426, 1.1940264028494825, 1.4002898998626945, 0.23970555259313134,
+        1.6585105435529464, 1.9845075019162317, 3.6807486039592034, 0.2315187080142643, 0.1635264299444679,
+        0.3540311811127941, 3.7405282862556026, 1.0992321704932786, 0.4141664399182313, 0.5872014006454822,
+        0.21073260004645206, 3.5003751758693715, 3.88318141518054, 0.08291481612300804, 0.5980523589557311,
+        1.892465118038499, 0.03705581211946352, 1.2594177010235403, 1.4741762329328751, 1.1565113948286672,
+        4.413402146701683, 2.050849116049603, 0.3081981706253636, 0.21961278436978846, 0.39604958412487923,
+        0.07091074071907849, 0.7736822578430429, 1.2627438828366768, 0.16065094599507093, 1.162237241989484,
+        0.0008678361977152497, 0.11711115313894072, 1.5380378074636807, 7.825055919104238, 0.7973357303873067,
+        1.0372806748690404, 1.8662006094605745, 4.913120834682781, 0.6179576913214793, 1.2416259319569372,
+        2.672039767526607, 0.9868542315504328, 1.2114594834823977, 0.8691429835293145, 0.757417748457428,
+        0.36328211055763093, 3.422260659187414, 2.5516118769420584, 1.2830285450723093, 0.20635772917664666,
+        1.9727591939780593, 0.6434098512187219, 4.81107351218266, 0.4588390810456481, 1.1179686690067032,
+        0.34923637287716575, 0.841356163554598, 0.554247139181217, 0.06924940974470566, 3.310392097609498,
+        1.061847405612517, 0.808023274463658, 1.23561439945419, 6.649569046935012, 0.6498603246184154,
+        0.456485454788333, 0.09529221358798061, 3.860975187749314, 2.0568287621057437, 1.4758283163642245,
+        0.2847939006297282, 1.2550116746807392, 1.0408458090507777, 1.2509581559666907, 0.6035396953360928,
+        1.4099194831212296, 0.40661905820263955, 0.7007442323701341, 2.742324396974127, 1.0763256687225085,
+        0.2753368699988839, 0.8007745699687983, 4.1706138408993585, 0.3205468315970437, 3.4170125400578932,
+        0.29765264760503396, 0.10402428723813976, 0.009209972183752127, 2.047096264217937, 0.7457128455864475,
+        0.20683318327597178, 0.4751445066796541, 1.4449772782706378, 2.062289597723183, 0.043647765936544174,
+        0.03727807128306039, 0.004106949339934615, 6.125087660736861, 0.31665071330849237, 3.2881736891801356,
+        0.006790589450399832, 2.2664875298683134, 1.0904368871603478, 0.3610441633802003, 0.3570510099162832,
+        1.294748723977414, 0.7062126157702644, 0.13676427947717035, 0.18402688238614437, 0.5517545061209127,
+        6.280536074872405, 0.4862077972474563, 1.9122981851681153, 0.5626200409008992, 6.617373701817481,
+        0.22809922072222, 1.2884103134624327, 2.0010993634577745, 1.0961828196474936, 0.021368622683824456,
+        0.7587803661371956, 0.43404534456096705, 1.0039950665269248, 0.9142186689435198, 1.4430760551071877,
+        1.0793124375180716, 0.5280537999199725, 5.379587596572804, 0.511688795584089, 0.8407756389751001,
+        5.249948356676641, 0.1067811143196091, 0.47297324419399656, 0.6747836906709379, 2.3619406938648484,
+        2.5204757209703113, 0.8394303729500191, 0.8486130656663666, 0.7856894524428162, 1.5771030811477413,
+        1.9277972528552303, 0.32529300353458795, 0.746103763664858, 0.37471521733470786, 2.123247778856497,
+        1.2640920013086911, 0.7710986471138959, 0.8186824312179135, 2.85207378526625, 1.4135714933521177,
+        5.40537151815704, 0.7337377036192436, 0.23078229061872577, 1.9949287598881402, 2.0543840247855703,
+        0.6557382119249545, 1.968176335555929, 0.17394565645545484, 1.497686871486025, 0.493830777353071,
+        1.046236458851241, 2.855046228872552, 0.5480561949404107, 0.43344030332915856, 0.8570681541851111,
+        1.969378734789332, 1.6512081859867416, 0.7010201328977539, 0.32616585929739345, 4.482895859441009,
+        4.013321515602928, 0.5794760124671232, 2.6788543802105056, 1.4011696628325871, 0.948486635133404,
+        0.20299459243619186, 0.5282155108431694, 3.0642970785997763, 1.1171218529556053, 0.8705178395020405,
+        1.281808541958646, 2.9793976095416, 1.80158320302063, 5.707450305247875, 0.42369451243300177,
+        1.4939661995425038, 0.5001009411869736, 0.03331074480796197, 0.37028187377674965, 0.5264171595033992,
+        1.1970452945403014, 0.1132602253710311, 0.8506303779354479, 0.6552094952005002, 3.958318677010583,
+        0.8194739902636394, 0.7335923990053251, 1.6138097821106399, 0.18984829759435887, 1.123876100416096,
+        0.07316786559044659, 2.678717805514824, 0.35159113565985806, 0.3528244024959216, 0.33869969841954506,
+        1.230146405489026, 3.021303411343834, 0.7953791949054168, 3.300076909903791, 2.2198169092098796,
+        0.8922680652562611, 2.00468604967919, 1.6402910542611902, 4.841535242952287, 0.6257125096501734,
+        0.36895899340559707, 1.1373817522678977, 1.409883440171966, 0.45244502577644347, 1.4946568021042992,
+        0.6489218029817968, 0.5236002028364165, 2.8074938505895077, 0.13524944891166493, 0.7588034525103247,
+        5.840674577627981, 0.5509405456032679, 1.8223194544500092, 0.07814008877955372, 0.5846705527702264,
+        0.659125840234013, 1.3060108508659818, 0.09178069683964794, 1.9667162800989662, 0.5445809470300286,
+        1.3571066998394294, 1.4484217678885407, 0.8813795085125025, 1.0709184251825374, 0.3233015493853609,
+        1.447663558706022, 2.199304194409522, 0.09157086542921833, 0.046352998281503445, 0.10546326037203667,
+        2.1400422537002397, 2.1305078293732285, 0.4444049377468752, 0.6639023955817914, 0.4529648192811808,
+        1.4613243162801144, 1.3469978618806526, 0.924192482821054, 1.7864051748419616, 1.3292283947134147,
+        1.991350315132794, 0.43612378546616565, 1.484806984709117, 1.9026317548782554, 0.7175459415030317,
+        0.6337671519229581, 0.5190502607025064, 4.104119920589212, 1.012244514727553, 2.735866729181676,
+        0.3109882762620041, 0.11271570016076796, 4.614320182314623, 4.542785035518578, 0.11913973228304062,
+        1.492311664098276, 0.32803314003746015, 0.20982723070003378, 0.433358060429429, 7.962424181208358,
+        0.2304826495193558, 1.847026328145118, 1.2670117634782523, 0.2175846908751989, 3.093821021945214,
+        1.3180103658511557, 0.106073781832861, 0.2029373806029494, 0.8064642170025521, 3.469642242254578,
+        1.1010564074703162, 0.25533660679642534, 0.2047852251630892, 0.69912965039289, 0.3133592512762084,
+        0.3848636924168858, 3.2293064673345175, 0.5066402552303211, 1.201913631332705, 1.5069440897027402,
+        3.060312006265913, 1.1847833092476578, 1.436357136916368, 0.17743438392583724, 2.831569429581797,
+        0.05962762033353995, 1.4963959424264532, 1.9342785847990738, 2.58642861354815, 1.1445478838103915,
+        1.0237719958359728, 1.7619280228342993, 0.18204306287501293, 1.4720530603488606, 0.13435995408934207,
+        3.2886232175231784, 1.0555064527699123, 1.4981082818207554, 0.7857588570990579, 0.4305468094659266,
+        2.232403910469839, 0.07756189813429287, 0.3065706310200236, 0.2757384456850895, 4.823781006917464,
+        1.7193081365095402, 0.6908598190967913, 1.5136840988409361, 2.422251128812424, 3.1318962788250095,
+        1.0487367983056852, 1.23930050476313, 7.043421258195373, 2.9062376166695123, 0.7566801454375609,
+        2.638214495528001, 0.11102616828135042, 2.1736100475996207, 2.1976189992187076, 1.273348444603807,
+        0.23842387326862258, 1.1788149835198518, 1.899187319977483, 0.7819208177941456, 0.1748508215203353,
+        2.7465350731214118, 0.6770278322760238, 2.146121019804134, 0.4592754616571931, 0.8610214512256773,
+        1.410776753372932, 0.543641200147035, 1.0569980573295439, 0.534602809819062, 0.9994928260920237,
+        1.1835264811844992, 1.4390821165553636, 1.4962207099895122, 2.796286168883375, 1.3113601171759988,
+        3.38019456291148, 0.2706969805913793, 4.470359992929223, 0.14347703140115473, 2.0626686906791365,
+        5.259847157789211, 2.1787085567643554, 0.8173867149345403, 1.0261945683856055, 0.16249764063094352,
+        1.0289816968223642, 0.4205079494252753, 2.934464091271184, 0.687170264305851, 0.057433247361219325,
+        0.2140221694862811, 0.8890491502508684, 0.7743706055104917, 4.317380311618213, 2.172828584733122,
+        3.2430828161806464, 0.9419071901541737, 3.1948911419246944, 0.6734637025786836, 1.3823445813986432,
+        0.20320437952682327, 1.6953895574616102, 1.0780154144567624, 0.286737547008771, 0.3429445890676702,
+        0.288457841926621, 0.9148081208945855, 0.1041227469512852, 0.3698175422084245, 0.12251764283783327,
+        2.6911403968496783, 2.1406836756738987, 1.3734131784721526, 3.421464739696572, 2.8326236528604594,
+        0.39902868292129057, 5.497591190089259, 0.43832235346164017, 0.1210862933461037, 0.6388451803271735,
+        2.0140928051237434, 0.8225957828344992, 1.4900938702600592, 1.4879674500062772, 0.8006514904317058,
+        1.8169096258507376, 0.3215788525987558, 2.278151185222298, 1.9360828548064177, 0.5826683514429585,
+        0.4972276879066907, 0.37240895648718925, 6.498673875007793, 0.7343974594782314, 1.172806611577244,
+        0.5225440654014509, 3.336058205213293, 2.4666183224080713, 0.8441904491720127, 0.6628152846892751,
+        0.2526855965974044, 1.015253348250063, 2.077935521688496, 0.4460864693547974, 0.09487813923665815,
+        2.7934066462017224, 2.8993236045125994, 0.9766596226466498, 0.6959418905207143, 2.973921013821411,
+        1.6939442148889552, 1.4870188538358573, 4.561572044943063, 2.6959047956713, 1.0273270970818524,
+        0.5229155823520418, 0.012217868103172045, 7.63229419852568, 1.3404948303495783, 0.05985725707731935,
+        2.06304332203947, 5.167175395468283, 1.7582783084724405, 1.523544325646132, 0.7040423745327548,
+        1.5631857280027897, 0.7772761149677835, 0.6433690079180293, 2.0363991853955286, 0.22920869008033842,
+        0.9281823409119289, 0.037486862094452934, 0.17256371988292893, 0.41424230940063944, 0.09147960718404462,
+        0.20379266953715564, 0.1743303246902549, 1.327276313932754, 5.7273200956430745, 1.4942468012233987,
+        0.6143355947047087, 1.273326486738851, 12.517506398684812, 0.7617428486256527, 2.291581979974896,
+        0.14618205440668933, 0.1231985318732547, 0.3882636983873038, 0.5351635724523399, 0.9882543867593336,
+        2.7491789055647167, 0.6191909615769169, 1.3574957880394563, 1.9001024658312793, 0.05143400024018491,
+        0.6340701467766815, 2.8954474326436483, 3.812544871567646, 0.2418701423302926, 0.641204966694297,
+        0.6259987814875425, 0.8297746231443432, 0.5221362502484423, 0.7534338743800559, 0.4174827479665246
+      ];
+
+      // =========================================================================
+      // MESIN MULTI-SKENARIO DES BERBASIS DATASET RAMAI (1000 DATA)
+      // =========================================================================
+      const TOTAL_DATASET = DATASET_KEDATANGAN.length;
+      const BASE_MEAN_ARRIVAL = DATASET_KEDATANGAN.reduce((acc, v) => acc + v, 0) / TOTAL_DATASET;
+      const BASE_MEAN_SERVICE = DATASET_SERVICE.reduce((acc, v) => acc + v, 0) / TOTAL_DATASET;
+      const BASE_LAMBDA = 1 / BASE_MEAN_ARRIVAL;
+      const BASE_MU = 1 / BASE_MEAN_SERVICE;
+
+      const serversInput = document.getElementById('serversInput');
+      const customLambdaInput = document.getElementById('customLambdaInput');
+      const customMuInput = document.getElementById('customMuInput');
+      const resetDefaultParamBtn = document.getElementById('resetDefaultParamBtn');
+      const speedSelect = document.getElementById('speedSelect');
+      const toggleSimBtn = document.getElementById('toggleSimBtn');
+      const addScenarioBtn = document.getElementById('addScenarioBtn');
+
+      let scenarios = [];
+      let activeScenarioId = null;
+      let scenarioCounter = 1;
+
+      function createFreshSimState(c, lambdaVal) {
+        const arrivalScale = BASE_LAMBDA / lambdaVal;
+        const firstArrival = DATASET_KEDATANGAN[0] * arrivalScale;
+        const servers = [];
+        for (let i = 0; i < c; i++) {
+          servers.push({ id: i + 1, customer: null, startTime: 0, endTime: 0, duration: 0 });
+        }
+
+        return {
+          running: false,
+          finished: false,
+          simTime: 0,
+          lastEventTime: 0,
+          nextArrivalTime: firstArrival,
+          customerSeq: 0,
+          queue: [],
+          servers,
+          completed: [],
+          totalWaitTime: 0,
+          totalSystemTime: 0,
+          areaUnderQ: 0,
+          areaUnderB: 0,
+          lastFrameTime: null
+        };
+      }
+
+      function createFreshDesState(initialNextArrival, totalServers) {
+        const cells = [];
+        if (initialNextArrival !== null && isFinite(initialNextArrival)) {
+          cells.push({
+            cellNo: 0,
+            eventType: "INIT",
+            eventLabel: "Inisialisasi",
+            clock: 0,
+            timeOfLastEvent: 0,
+            serverStatus: 0,
+            totalServers,
+            inServiceArrivals: [],
+            queueArrivals: [],
+            nextArrival: initialNextArrival,
+            nextDeparture: null,
+            nextIsArrival: true,
+            nextIsDeparture: false,
+            numberDelay: 0,
+            totalDelay: 0,
+            areaQt: 0,
+            areaBt: 0
+          });
+        }
+        return {
+          cells,
+          activeIndex: 0,
+          autoFollow: true,
+          viewMode: "all"
+        };
+      }
+
+      function createScenario(name, isBase, c, lambdaVal, muVal) {
+        const sim = createFreshSimState(c, lambdaVal);
+        const des = createFreshDesState(sim.nextArrivalTime, c);
+        return {
+          id: `sc_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+          name,
+          isBase,
+          params: {
+            c,
+            lambda: lambdaVal,
+            mu: muVal
+          },
+          simState: sim,
+          desState: des
+        };
+      }
+
+      function getActiveScenario() {
+        return scenarios.find((s) => s.id === activeScenarioId) || scenarios[0];
+      }
+
+      function getScaledArrival(idx, sc) {
+        const scale = BASE_LAMBDA / sc.params.lambda;
+        return DATASET_KEDATANGAN[idx] * scale;
+      }
+
+      function getScaledService(idx, sc) {
+        const scale = BASE_MU / sc.params.mu;
+        return DATASET_SERVICE[idx] * scale;
+      }
+
+      class DESFormVisualizer {
+        constructor() {
+          this.cells = [];
+          this.activeIndex = 0;
+          this.autoFollow = true;
+          this.viewMode = "all";
+
+          this.container = document.getElementById("desCellsContainer");
+          this.totalBadge = document.getElementById("desTotalCellsBadge");
+          this.jumpInput = document.getElementById("desJumpInput");
+          this.prevBtn = document.getElementById("desPrevBtn");
+          this.nextBtn = document.getElementById("desNextBtn");
+          this.viewModeSelect = document.getElementById("desViewMode");
+          this.autoFollowBtn = document.getElementById("desAutoFollowBtn");
+
+          this.bindEvents();
+        }
+
+        syncBackToScenario() {
+          const sc = getActiveScenario();
+          if (!sc) return;
+          sc.desState.cells = this.cells;
+          sc.desState.activeIndex = this.activeIndex;
+          sc.desState.autoFollow = this.autoFollow;
+          sc.desState.viewMode = this.viewMode;
+        }
+
+        loadFromScenario(sc) {
+          if (!sc) return;
+          this.cells = sc.desState.cells;
+          this.activeIndex = sc.desState.activeIndex;
+          this.autoFollow = sc.desState.autoFollow;
+          this.viewMode = sc.desState.viewMode;
+
+          if (this.viewModeSelect) this.viewModeSelect.value = this.viewMode;
+          if (this.autoFollowBtn) {
+            this.autoFollowBtn.textContent = `Auto-Follow: ${this.autoFollow ? "ON" : "OFF"}`;
+            this.autoFollowBtn.classList.toggle("active", this.autoFollow);
+          }
+          this.rebuildAllCells();
+        }
+
+        bindEvents() {
+          if (this.prevBtn) {
+            this.prevBtn.addEventListener("click", () => {
+              if (this.activeIndex > 0) {
+                this.setAutoFollow(false);
+                this.activeIndex--;
+                this.syncBackToScenario();
+                this.syncSelection(true);
+              }
+            });
+          }
+          if (this.nextBtn) {
+            this.nextBtn.addEventListener("click", () => {
+              if (this.activeIndex < this.cells.length - 1) {
+                this.setAutoFollow(false);
+                this.activeIndex++;
+                this.syncBackToScenario();
+                this.syncSelection(true);
+              }
+            });
+          }
+          if (this.jumpInput) {
+            this.jumpInput.addEventListener("change", (e) => {
+              const val = parseInt(e.target.value, 10);
+              if (!isNaN(val) && val >= 0 && val < this.cells.length) {
+                this.setAutoFollow(false);
+                this.activeIndex = val;
+                this.syncBackToScenario();
+                this.syncSelection(true);
+              }
+            });
+          }
+          if (this.viewModeSelect) {
+            this.viewModeSelect.addEventListener("change", (e) => {
+              this.viewMode = e.target.value;
+              this.syncBackToScenario();
+              this.rebuildAllCells();
+            });
+          }
+          if (this.autoFollowBtn) {
+            this.autoFollowBtn.addEventListener("click", () => {
+              this.setAutoFollow(!this.autoFollow);
+              if (this.autoFollow && this.cells.length > 0) {
+                this.activeIndex = this.cells.length - 1;
+                this.syncSelection(true);
+              }
+              this.syncBackToScenario();
+            });
+          }
+          if (this.container) {
+            this.container.addEventListener("click", (e) => {
+              const wrapper = e.target.closest(".des-cell-wrapper");
+              if (!wrapper) return;
+              const idx = Number(wrapper.dataset.cellIndex);
+              if (!Number.isNaN(idx) && idx >= 0 && idx < this.cells.length) {
+                this.setAutoFollow(false);
+                this.activeIndex = idx;
+                this.syncBackToScenario();
+                this.syncSelection(false);
+              }
+            });
+          }
+        }
+
+        setAutoFollow(flag) {
+          this.autoFollow = flag;
+          if (this.autoFollowBtn) {
+            this.autoFollowBtn.textContent = `Auto-Follow: ${flag ? "ON" : "OFF"}`;
+            this.autoFollowBtn.classList.toggle("active", flag);
+          }
+          this.syncBackToScenario();
+        }
+
+        reset(initialNextArrival = null, totalServers = 1) {
+          const fresh = createFreshDesState(initialNextArrival, totalServers);
+          this.cells = fresh.cells;
+          this.activeIndex = 0;
+          this.setAutoFollow(true);
+          this.syncBackToScenario();
+          this.rebuildAllCells();
+        }
+
+        recordStep(state, skipDom = false) {
+          const prev = this.cells.length > 0 ? this.cells[this.cells.length - 1] : null;
+          const dt = prev ? Math.max(0, state.clock - prev.clock) : 0;
+          const areaQt = prev ? prev.areaQt + prev.queueArrivals.length * dt : 0;
+          const areaBt = prev ? prev.areaBt + prev.serverStatus * dt : 0;
+
+          const hasArr = state.nextArrival !== null && isFinite(state.nextArrival);
+          const hasDep = state.nextDeparture !== null && isFinite(state.nextDeparture);
+
+          let nextIsArrival = false;
+          let nextIsDeparture = false;
+          if (hasArr && hasDep) {
+            if (state.nextArrival <= state.nextDeparture) nextIsArrival = true;
+            else nextIsDeparture = true;
+          } else if (hasArr) {
+            nextIsArrival = true;
+          } else if (hasDep) {
+            nextIsDeparture = true;
+          }
+
+          const cellObj = {
+            cellNo: prev ? prev.cellNo + 1 : 1,
+            eventType: state.eventType,
+            eventLabel: state.eventLabel || (state.eventType === "A" ? "Arrival" : "Departure"),
+            clock: state.clock,
+            timeOfLastEvent: state.clock,
+            serverStatus: state.inServiceArrivals.length,
+            totalServers: state.totalServers || 1,
+            inServiceArrivals: [...state.inServiceArrivals],
+            queueArrivals: [...state.queueArrivals],
+            nextArrival: hasArr ? state.nextArrival : null,
+            nextDeparture: hasDep ? state.nextDeparture : null,
+            nextIsArrival,
+            nextIsDeparture,
+            numberDelay: state.numberDelay,
+            totalDelay: state.totalDelay,
+            areaQt,
+            areaBt
+          };
+
+          const newIdx = this.cells.length;
+          this.cells.push(cellObj);
+
+          if (this.autoFollow) {
+            this.activeIndex = newIdx;
+          }
+
+          if (skipDom) return;
+
+          if (this.viewMode === "all" && this.container) {
+            if (newIdx === 0) this.container.innerHTML = "";
+            this.container.insertAdjacentHTML("beforeend", this.buildCellHTML(cellObj, newIdx));
+            this.syncSelection(this.autoFollow);
+          } else {
+            this.rebuildAllCells();
+          }
+        }
+
+        fmt(num, digits = 6) {
+          if (num === null || num === undefined || !isFinite(num)) return "-";
+          return Number(num).toFixed(digits);
+        }
+
+        updateControls() {
+          if (this.totalBadge) {
+            const actualCount = this.cells.filter((c) => c.cellNo > 0).length;
+            this.totalBadge.textContent = `Total: ${actualCount} Iterasi`;
+          }
+          if (this.jumpInput) {
+            this.jumpInput.min = 0;
+            this.jumpInput.max = Math.max(0, this.cells.length - 1);
+            this.jumpInput.value = this.cells.length > 0 ? this.activeIndex : 0;
+          }
+          if (this.prevBtn) this.prevBtn.disabled = this.activeIndex <= 0;
+          if (this.nextBtn) this.nextBtn.disabled = this.activeIndex >= this.cells.length - 1;
+        }
+
+        syncSelection(scrollIntoView = false) {
+          this.updateControls();
+          if (!this.container) return;
+
+          if (this.viewMode === "single") {
+            this.rebuildAllCells();
+            return;
+          }
+
+          const prevActive = this.container.querySelector(".des-cell-wrapper.active-cell");
+          if (prevActive) prevActive.classList.remove("active-cell");
+
+          const targetEl = this.container.querySelector(`.des-cell-wrapper[data-cell-index="${this.activeIndex}"]`);
+          if (targetEl) {
+            targetEl.classList.add("active-cell");
+            if (scrollIntoView) {
+              if (this.autoFollow) {
+                this.container.scrollTop = this.container.scrollHeight;
+              } else {
+                targetEl.scrollIntoView({ behavior: "smooth", block: "nearest" });
+              }
+            }
+          }
+        }
+
+        rebuildAllCells() {
+          this.updateControls();
+          if (!this.container) return;
+
+          if (this.cells.length === 0) {
+            this.container.innerHTML = `
+              <div style="text-align: center; padding: 22px; color: #9ca3af; font-size: 0.84rem;">
+                Belum ada iterasi tercatat. Klik <strong>"Mulai"</strong> untuk menjalankan simulasi.
+              </div>`;
+            return;
+          }
+
+          if (this.viewMode === "single") {
+            const c = this.cells[this.activeIndex];
+            this.container.innerHTML = this.buildCellHTML(c, this.activeIndex);
+          } else {
+            this.container.innerHTML = this.cells
+              .map((c, idx) => this.buildCellHTML(c, idx))
+              .join("");
+            if (this.autoFollow) {
+              this.container.scrollTop = this.container.scrollHeight;
+            }
+          }
+        }
+
+        buildCellHTML(c, idx) {
+          const badgeClass = c.eventType === "A" ? "arrival" : c.eventType === "D" ? "departure" : "init";
+          const titleText = c.cellNo === 0 ? "Cell 0 (Init)" : `Cell ${c.cellNo}`;
+          const activeClass = idx === this.activeIndex ? "active-cell" : "";
+
+          let systemSlotsHTML = "";
+          c.inServiceArrivals.forEach((arrT, sIdx) => {
+            const tag = c.totalServers > 1 ? `K${sIdx + 1}: ` : "";
+            systemSlotsHTML += `<div class="des-slot-item server" title="Sedang dilayani">${tag}${this.fmt(arrT)}</div>`;
+          });
+          c.queueArrivals.forEach((arrT) => {
+            systemSlotsHTML += `<div class="des-slot-item" title="Menunggu di antrean">${this.fmt(arrT)}</div>`;
+          });
+          if (!systemSlotsHTML) {
+            systemSlotsHTML = `<span class="des-slot-empty">Kosong</span>`;
+          }
+
+          let queueArrivalHTML = "";
+          if (c.queueArrivals.length > 0) {
+            c.queueArrivals.forEach((arrT) => {
+              queueArrivalHTML += `<div class="des-slot-item">${this.fmt(arrT)}</div>`;
+            });
+          } else {
+            queueArrivalHTML = `<span class="des-slot-empty">-</span>`;
+          }
+
+          return `
+            <div class="des-cell-wrapper ${activeClass}" data-cell-index="${idx}">
+              <table class="des-form-table">
+                <tr>
+                  <td rowspan="5" class="des-cell-title">
+                    <div>${titleText}</div>
+                    <span class="des-event-badge ${badgeClass}">${c.eventLabel}</span>
+                  </td>
+                  <td rowspan="4" style="width: 110px; vertical-align: top;">
+                    <div class="des-stack-list">${systemSlotsHTML}</div>
+                  </td>
+                  <td colspan="4" class="des-sec-header">System State</td>
+                  <td class="des-sec-header" style="width: 86px;">Clock</td>
+                  <td colspan="3" class="des-sec-header">Event List</td>
+                </tr>
+                <tr>
+                  <td colspan="2" style="background: rgba(255,255,255,0.01);"></td>
+                  <td rowspan="3" style="width: 110px; vertical-align: top;">
+                    <div class="des-stack-list">${queueArrivalHTML}</div>
+                  </td>
+                  <td style="background: rgba(255,255,255,0.01);"></td>
+                  <td rowspan="2" class="des-val-box highlight">${this.fmt(c.clock)}</td>
+                  <td class="des-sub-label" style="width: 32px;">A</td>
+                  <td class="des-val-box" style="width: 78px;">${this.fmt(c.nextArrival)}</td>
+                  <td class="${c.nextIsArrival ? "des-bool-true" : "des-bool-false"}" style="width: 52px;">${c.nextIsArrival ? "True" : "False"}</td>
+                </tr>
+                <tr>
+                  <td class="des-val-box">${c.serverStatus}</td>
+                  <td class="des-val-box">${c.queueArrivals.length}</td>
+                  <td class="des-val-box">${this.fmt(c.timeOfLastEvent)}</td>
+                  <td class="des-sub-label">D</td>
+                  <td class="des-val-box">${this.fmt(c.nextDeparture)}</td>
+                  <td class="${c.nextIsDeparture ? "des-bool-true" : "des-bool-false"}">${c.nextIsDeparture ? "True" : "False"}</td>
+                </tr>
+                <tr>
+                  <td class="des-sub-label">Server Status</td>
+                  <td class="des-sub-label">Number in queue</td>
+                  <td class="des-sub-label">Time of last event</td>
+                  <td colspan="4" class="des-sec-header">Statistical Counter</td>
+                </tr>
+                <tr>
+                  <td class="des-sub-label">System</td>
+                  <td colspan="2" style="background: rgba(255,255,255,0.01);"></td>
+                  <td class="des-sub-label">Time of Arrival</td>
+                  <td style="background: rgba(255,255,255,0.01);"></td>
+                  <td class="des-val-box">${c.numberDelay}</td>
+                  <td class="des-val-box">${this.fmt(c.totalDelay)}</td>
+                  <td class="des-val-box">${this.fmt(c.areaQt)}</td>
+                  <td class="des-val-box">${this.fmt(c.areaBt)}</td>
+                </tr>
+                <tr>
+                  <td colspan="6" style="border: none; padding: 0;"></td>
+                  <td class="des-sub-label">Number Delay</td>
+                  <td class="des-sub-label">Total Delay</td>
+                  <td class="des-sub-label">Area under Q(t)</td>
+                  <td class="des-sub-label">Area under B(t)</td>
+                </tr>
+              </table>
+            </div>
+          `;
+        }
+      }
+
+      const desVisualizer = new DESFormVisualizer();
+
+      class DESStepCharts {
+        constructor(visualizer) {
+          this.visualizer = visualizer;
+          this.height = 172;
+          this.padTop = 18;
+          this.padBottom = 28;
+          this.padLeft = 10;
+          this.padRight = 24;
+          this.points = [{ cell: 0, t: 0, q: 0, b: 0, event: 'Inisialisasi' }];
+          this.tooltip = document.getElementById('desChartTooltip');
+          this.renderScheduled = false;
+
+          this.qMeta = {
+            yCanvas: document.getElementById('qYAxisCanvas'),
+            plotCanvas: document.getElementById('qPlotCanvas'),
+            scrollEl: document.getElementById('qScrollContainer'),
+            badgeEl: document.getElementById('qChartBadge'),
+            stroke: '#F266C4',
+            fillTop: 'rgba(242, 102, 196, 0.30)',
+            fillBottom: 'rgba(242, 102, 196, 0.02)',
+            label: 'Q(t)',
+            unit: 'org',
+            userScrolled: false
+          };
+
+          this.bMeta = {
+            yCanvas: document.getElementById('bYAxisCanvas'),
+            plotCanvas: document.getElementById('bPlotCanvas'),
+            scrollEl: document.getElementById('bScrollContainer'),
+            badgeEl: document.getElementById('bChartBadge'),
+            stroke: '#b85cb5',
+            fillTop: 'rgba(184, 92, 181, 0.34)',
+            fillBottom: 'rgba(145, 39, 143, 0.03)',
+            label: 'B(t)',
+            unit: 'kasir',
+            userScrolled: false
+          };
+
+          this.bindInteractions(this.qMeta, 'q');
+          this.bindInteractions(this.bMeta, 'b');
+          this.hookVisualizer();
+          this.syncFromVisualizer();
+
+          window.addEventListener('resize', () => this.scheduleRender());
+        }
+
+        hookVisualizer() {
+          if (!this.visualizer) return;
+
+          const origRecord = this.visualizer.recordStep.bind(this.visualizer);
+          this.visualizer.recordStep = (state, skipDom = false) => {
+            origRecord(state, skipDom);
+            if (!skipDom) this.syncFromVisualizer();
+          };
+
+          const origReset = this.visualizer.reset.bind(this.visualizer);
+          this.visualizer.reset = (...args) => {
+            origReset(...args);
+            this.qMeta.userScrolled = false;
+            this.bMeta.userScrolled = false;
+            this.syncFromVisualizer();
+          };
+
+          const origLoad = this.visualizer.loadFromScenario.bind(this.visualizer);
+          this.visualizer.loadFromScenario = (sc) => {
+            origLoad(sc);
+            this.qMeta.userScrolled = false;
+            this.bMeta.userScrolled = false;
+            this.syncFromVisualizer();
+          };
+        }
+
+        syncFromVisualizer() {
+          const rawList = this.visualizer?.cells || [];
+          if (!rawList.length) {
+            this.points = [{ cell: 0, t: 0, q: 0, b: 0, event: 'Inisialisasi' }];
+          } else {
+            this.points = rawList.map((item) => ({
+              cell: item.cellNo,
+              t: Number(item.clock || 0),
+              q: Array.isArray(item.queueArrivals) ? item.queueArrivals.length : 0,
+              b: Number(item.serverStatus || 0),
+              event: item.eventLabel || '-'
+            }));
+          }
+          this.scheduleRender();
+        }
+
+        scheduleRender() {
+          if (this.renderScheduled) return;
+          this.renderScheduled = true;
+          requestAnimationFrame(() => {
+            this.renderScheduled = false;
+            this.renderAll();
+          });
+        }
+
+        bindInteractions(meta, key) {
+          meta.scrollEl.addEventListener('scroll', () => {
+            const maxScroll = meta.scrollEl.scrollWidth - meta.scrollEl.clientWidth;
+            meta.userScrolled = maxScroll - meta.scrollEl.scrollLeft > 40;
+          });
+
+          meta.plotCanvas.addEventListener('mousemove', (e) => {
+            if (!this.points.length || !this.tooltip) return;
+            const rect = meta.plotCanvas.getBoundingClientRect();
+            const mouseX = e.clientX - rect.left;
+            const maxT = Math.max(this.points[this.points.length - 1].t, 5);
+            const plotW = rect.width - this.padLeft - this.padRight;
+            const hoverT = Math.max(0, ((mouseX - this.padLeft) / Math.max(plotW, 1)) * maxT);
+
+            let activePt = this.points[0];
+            for (let i = 0; i < this.points.length; i++) {
+              if (this.points[i].t <= hoverT) activePt = this.points[i];
+              else break;
+            }
+
+            const val = key === 'q' ? activePt.q : activePt.b;
+            this.tooltip.style.display = 'block';
+            this.tooltip.style.left = `${e.clientX + 12}px`;
+            this.tooltip.style.top = `${e.clientY - 12}px`;
+            this.tooltip.innerHTML = `
+              <div style="font-weight:700; color:${meta.stroke};">Cell #${activePt.cell} • ${activePt.event}</div>
+              <div>Waktu (t): <strong>${activePt.t.toFixed(3)} mnt</strong></div>
+              <div>${meta.label}: <strong>${val} ${meta.unit}</strong></div>
+            `;
+          });
+
+          meta.plotCanvas.addEventListener('mouseleave', () => {
+            if (this.tooltip) this.tooltip.style.display = 'none';
+          });
+        }
+
+        renderAll() {
+          const sc = getActiveScenario();
+          const cVal = sc ? sc.params.c : 1;
+          const maxQ = Math.max(2, ...this.points.map((p) => p.q));
+          const maxB = Math.max(cVal, 1, ...this.points.map((p) => p.b));
+
+          const curMaxQ = Math.max(0, ...this.points.map((p) => p.q));
+          const curMaxB = Math.max(0, ...this.points.map((p) => p.b));
+          this.qMeta.badgeEl.textContent = `Maks: ${curMaxQ} org`;
+          this.bMeta.badgeEl.textContent = `Maks: ${curMaxB} kasir`;
+
+          this.drawSingleChart(this.qMeta, 'q', maxQ);
+          this.drawSingleChart(this.bMeta, 'b', maxB);
+        }
+
+        drawSingleChart(meta, key, maxY) {
+          const dpr = window.devicePixelRatio || 1;
+          const h = this.height;
+          const plotH = h - this.padTop - this.padBottom;
+          const maxT = Math.max(this.points[this.points.length - 1].t, 5);
+
+          const visibleW = Math.max(meta.scrollEl.clientWidth, 300);
+          const desiredW = Math.max(visibleW, Math.round(maxT * 26) + this.padLeft + this.padRight);
+          const canvasW = Math.min(desiredW, 28000);
+          const plotW = canvasW - this.padLeft - this.padRight;
+
+          const yW = 42;
+          meta.yCanvas.width = yW * dpr;
+          meta.yCanvas.height = h * dpr;
+          const yCtx = meta.yCanvas.getContext('2d');
+          yCtx.scale(dpr, dpr);
+          yCtx.clearRect(0, 0, yW, h);
+          yCtx.font = '600 10px "Plus Jakarta Sans", sans-serif';
+          yCtx.fillStyle = '#9ca3af';
+          yCtx.textAlign = 'right';
+          yCtx.textBaseline = 'middle';
+
+          const yStep = maxY <= 6 ? 1 : Math.ceil(maxY / 5);
+          for (let v = 0; v <= maxY; v += yStep) {
+            const yPos = this.padTop + plotH - (v / maxY) * plotH;
+            yCtx.fillText(String(v), yW - 8, yPos);
+          }
+
+          meta.plotCanvas.style.width = `${canvasW}px`;
+          meta.plotCanvas.style.height = `${h}px`;
+          meta.plotCanvas.width = canvasW * dpr;
+          meta.plotCanvas.height = h * dpr;
+
+          const ctx = meta.plotCanvas.getContext('2d');
+          ctx.scale(dpr, dpr);
+          ctx.clearRect(0, 0, canvasW, h);
+
+          ctx.strokeStyle = 'rgba(255, 255, 255, 0.07)';
+          ctx.lineWidth = 1;
+          for (let v = 0; v <= maxY; v += yStep) {
+            const yPos = Math.round(this.padTop + plotH - (v / maxY) * plotH) + 0.5;
+            ctx.beginPath();
+            ctx.moveTo(0, yPos);
+            ctx.lineTo(canvasW, yPos);
+            ctx.stroke();
+          }
+
+          const pxPerMin = plotW / maxT;
+          const timeStep = pxPerMin >= 20 ? 1 : pxPerMin >= 8 ? 5 : pxPerMin >= 3 ? 10 : 25;
+          ctx.font = '500 10px "Plus Jakarta Sans", sans-serif';
+          ctx.fillStyle = '#9ca3af';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'top';
+
+          for (let tTick = 0; tTick <= maxT; tTick += timeStep) {
+            const xPos = this.padLeft + (tTick / maxT) * plotW;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.04)';
+            ctx.beginPath();
+            ctx.moveTo(xPos, this.padTop);
+            ctx.lineTo(xPos, this.padTop + plotH);
+            ctx.stroke();
+
+            ctx.fillText(`${tTick}m`, xPos, this.padTop + plotH + 7);
+          }
+
+          if (!this.points.length) return;
+
+          const toX = (t) => this.padLeft + (t / maxT) * plotW;
+          const toY = (val) => this.padTop + plotH - (val / maxY) * plotH;
+
+          const stepCoords = [];
+          for (let i = 0; i < this.points.length; i++) {
+            const cur = this.points[i];
+            const val = key === 'q' ? cur.q : cur.b;
+            const x = toX(cur.t);
+            const y = toY(val);
+
+            if (i > 0) {
+              const prevVal = key === 'q' ? this.points[i - 1].q : this.points[i - 1].b;
+              stepCoords.push({ x, y: toY(prevVal) });
+            }
+            stepCoords.push({ x, y });
+          }
+
+          const grad = ctx.createLinearGradient(0, this.padTop, 0, this.padTop + plotH);
+          grad.addColorStop(0, meta.fillTop);
+          grad.addColorStop(1, meta.fillBottom);
+
+          ctx.beginPath();
+          ctx.moveTo(stepCoords[0].x, this.padTop + plotH);
+          for (const pt of stepCoords) {
+            ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.lineTo(stepCoords[stepCoords.length - 1].x, this.padTop + plotH);
+          ctx.closePath();
+          ctx.fillStyle = grad;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.moveTo(stepCoords[0].x, stepCoords[0].y);
+          for (let i = 1; i < stepCoords.length; i++) {
+            ctx.lineTo(stepCoords[i].x, stepCoords[i].y);
+          }
+          ctx.strokeStyle = meta.stroke;
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          if (pxPerMin >= 10) {
+            ctx.fillStyle = '#ffffff';
+            for (const cur of this.points) {
+              const val = key === 'q' ? cur.q : cur.b;
+              ctx.beginPath();
+              ctx.arc(toX(cur.t), toY(val), 2.3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+
+          if (!meta.userScrolled) {
+            meta.scrollEl.scrollLeft = meta.scrollEl.scrollWidth;
+          }
+        }
+      }
+
+      const desStepCharts = new DESStepCharts(desVisualizer);
+
+      function hitungTeoriAntrian(lambda, mu, c) {
+        const a = lambda / mu;
+        const rho = lambda / (c * mu);
+
+        if (rho >= 1) {
+          return {
+            model: `M/M/${c}`,
+            steadyState: false,
+            rho, P0: 0, Pw: 1, Lq: Infinity, W_menit: Infinity, Wq_menit: Infinity
+          };
+        }
+
+        const faktorial = (n) => {
+          let res = 1;
+          for (let i = 2; i <= n; i++) res *= i;
+          return res;
+        };
+
+        if (c === 1) {
+          const P0 = 1 - a;
+          const L = lambda / (mu - lambda);
+          const Lq = (lambda * lambda) / (mu * (mu - lambda));
+          const W = L / lambda;
+          const Wq = lambda / (mu * (mu - lambda));
+          return { model: "M/M/1", steadyState: true, rho, P0, Pw: a, Lq, W_menit: W, Wq_menit: Wq };
+        }
+
+        let sumK = 0;
+        for (let k = 0; k < c; k++) sumK += Math.pow(a, k) / faktorial(k);
+        const sukuC = (Math.pow(a, c) / faktorial(c)) * ((c * mu) / (c * mu - lambda));
+        const P0 = 1 / (sumK + sukuC);
+        const Pw = sukuC * P0;
+        const L = ((Math.pow(a, c) * lambda * mu) / (faktorial(c - 1) * Math.pow(c * mu - lambda, 2))) * P0 + a;
+        const Lq = L - a;
+        const W = L / lambda;
+        const Wq = W - (1 / mu);
+
+        return { model: `M/M/${c}`, steadyState: true, rho, P0, Pw, Lq, W_menit: W, Wq_menit: Wq };
+      }
+
+      function syncParameterControlsUI() {
+        const sc = getActiveScenario();
+        if (!sc) return;
+
+        const { c, lambda, mu } = sc.params;
+        const meanArr = 1 / lambda;
+        const meanSrv = 1 / mu;
+        const teori = hitungTeoriAntrian(lambda, mu, c);
+        const rhoPct = (teori.rho * 100).toFixed(1);
+
+        const setText = (id, text) => {
+          const el = document.getElementById(id);
+          if (el) el.textContent = text;
+        };
+
+        const lockBanner = document.getElementById('paramLockBanner');
+        if (lockBanner) {
+          if (sc.isBase) {
+            lockBanner.className = 'param-lock-note';
+            lockBanner.innerHTML = '<strong>Skenario 1 (Base M/M/1):</strong> Parameter standar asli terkunci sesuai teori. Klik <strong>+ Add Skenario</strong> untuk eksperimen parameter.';
+          } else {
+            lockBanner.className = 'param-lock-note unlocked';
+            lockBanner.innerHTML = `<strong>${sc.name} (Mode Eksperimen):</strong> Ubah jumlah kasir (c), λ, atau μ secara manual pada dataset Ramai.`;
+          }
+        }
+
+        serversInput.value = c;
+        serversInput.disabled = sc.isBase;
+        customLambdaInput.value = lambda.toFixed(4);
+        customLambdaInput.disabled = sc.isBase;
+        customMuInput.value = mu.toFixed(4);
+        customMuInput.disabled = sc.isBase;
+        resetDefaultParamBtn.disabled = sc.isBase;
+
+        setText('lambdaVal', `${lambda.toFixed(4)} plg/menit`);
+        setText('muVal', `${mu.toFixed(4)} plg/menit`);
+        setText('meanArrivalVal', `${meanArr.toFixed(2)} menit`);
+        setText('meanServiceVal', `${meanSrv.toFixed(2)} menit`);
+        setText('serversVal', `${c} kasir`);
+
+       setText('kendallModelBadge', teori.model);
+        setText('theoryModelTag', `Model ${teori.model}`);
+
+        const badge = document.getElementById('stabilityBadge');
+        const note = document.getElementById('stabilityNote');
+
+        if (teori.steadyState) {
+          if (badge) {
+            badge.className = 'status-badge-inline status-stable';
+            badge.textContent = `Sistem Stabil (ρ = ${rhoPct}%)`;
+          }
+          if (note) {
+            note.textContent = `Model ${teori.model}: kapasitas kasir mencukupi untuk mengurai 1.000 data kedatangan.`;
+          }
+
+          setText('theoryP0', `${(teori.P0 * 100).toFixed(2)}%`);
+          setText('theoryPw', `${(teori.Pw * 100).toFixed(2)}%`);
+          setText('theoryLq', `${teori.Lq.toFixed(2)} org`);
+          setText('theoryWq', `${teori.Wq_menit.toFixed(2)} mnt`);
+          setText('theoryW', `${teori.W_menit.toFixed(2)} mnt`);
+        } else {
+          if (badge) {
+            badge.className = 'status-badge-inline status-overload';
+            badge.textContent = `Overload (ρ = ${rhoPct}% ≥ 100%)`;
+          }
+          if (note) {
+            note.textContent = `Model ${teori.model}: kedatangan melebihi kapasitas kasir; antrean akan terus memanjang.`;
+          }
+
+          setText('theoryP0', '0.00%');
+          setText('theoryPw', '100.00%');
+          setText('theoryLq', '∞ (Tak terbatas)');
+          setText('theoryWq', '∞ (Menumpuk)');
+          setText('theoryW', '∞ (Menumpuk)');
+        }
+      }
+
+      function recordDESCell(sc, eventType, eventLabel, skipDom = false) {
+        const sim = sc.simState;
+        const busyServers = sim.servers.filter((s) => s.customer !== null);
+        const inServiceArrivals = busyServers.map((s) => s.customer.arrivalTime);
+        const queueArrivals = sim.queue.map((c) => c.arrivalTime);
+        const nextDeparture = busyServers.length > 0
+          ? Math.min(...busyServers.map((s) => s.endTime))
+          : null;
+        const inServiceWait = busyServers.reduce((acc, s) => acc + s.customer.waitTime, 0);
+
+        desVisualizer.recordStep({
+          clock: sim.simTime,
+          eventType,
+          eventLabel,
+          inServiceArrivals,
+          queueArrivals,
+          nextArrival: sim.nextArrivalTime,
+          nextDeparture,
+          totalServers: sim.servers.length,
+          numberDelay: sim.completed.length + busyServers.length,
+          totalDelay: sim.totalWaitTime + inServiceWait
+        }, skipDom);
+      }
+
+      function resetActiveSimulation() {
+        const sc = getActiveScenario();
+        if (!sc) return;
+
+        sc.simState = createFreshSimState(sc.params.c, sc.params.lambda);
+        sc.desState = createFreshDesState(sc.simState.nextArrivalTime, sc.params.c);
+
+        toggleSimBtn.textContent = '▶ Mulai';
+        syncParameterControlsUI();
+        desVisualizer.loadFromScenario(sc);
+        renderScenarioTabs();
+        renderSimulationUI();
+      }
+      function getNextEventInfo(sim) {
+        let nextEventTime = Infinity;
+        let eventType = null;
+        let finishingServer = null;
+
+        if (sim.customerSeq < TOTAL_DATASET && sim.nextArrivalTime < nextEventTime) {
+          nextEventTime = sim.nextArrivalTime;
+          eventType = 'arrival';
+        }
+
+        for (const srv of sim.servers) {
+          if (srv.customer && srv.endTime <= nextEventTime) {
+            nextEventTime = srv.endTime;
+            eventType = 'departure';
+            finishingServer = srv;
+          }
+        }
+
+        return { nextEventTime, eventType, finishingServer };
+      }
+
+      function stepSingleEvent(skipDom = false) {
+        const sc = getActiveScenario();
+        if (!sc) return false;
+        const sim = sc.simState;
+        if (sim.finished) return false;
+
+        const { nextEventTime, eventType, finishingServer } = getNextEventInfo(sim);
+        if (!eventType || !isFinite(nextEventTime)) {
+          sim.finished = true;
+          sim.running = false;
+          return false;
+        }
+
+        const deltaT = nextEventTime - sim.lastEventTime;
+        if (deltaT > 0) {
+          const busyCount = sim.servers.filter((s) => s.customer !== null).length;
+          sim.areaUnderQ += sim.queue.length * deltaT;
+          sim.areaUnderB += busyCount * deltaT;
+          sim.lastEventTime = nextEventTime;
+        }
+
+        sim.simTime = nextEventTime;
+
+        if (eventType === 'arrival') {
+          const idx = sim.customerSeq;
+          sim.customerSeq += 1;
+
+          const cust = {
+            id: sim.customerSeq,
+            datasetIdx: idx,
+            arrivalTime: sim.simTime,
+            startServiceTime: null,
+            endServiceTime: null,
+            waitTime: 0,
+            serverId: null
+          };
+
+          const freeServer = sim.servers.find((s) => s.customer === null);
+          if (freeServer) {
+            const dur = getScaledService(idx, sc);
+            cust.startServiceTime = sim.simTime;
+            cust.endServiceTime = sim.simTime + dur;
+            cust.waitTime = 0;
+            cust.serverId = freeServer.id;
+            freeServer.customer = cust;
+            freeServer.startTime = sim.simTime;
+            freeServer.endTime = cust.endServiceTime;
+            freeServer.duration = dur;
+          } else {
+            sim.queue.push(cust);
+          }
+
+          if (sim.customerSeq < TOTAL_DATASET) {
+            sim.nextArrivalTime = sim.simTime + getScaledArrival(sim.customerSeq, sc);
+          } else {
+            sim.nextArrivalTime = Infinity;
+          }
+
+          recordDESCell(sc, 'A', `Arrival #${cust.id}`, skipDom);
+        } else if (eventType === 'departure' && finishingServer) {
+          const doneCust = finishingServer.customer;
+          sim.completed.push(doneCust);
+          sim.totalWaitTime += doneCust.waitTime;
+          sim.totalSystemTime += (doneCust.endServiceTime - doneCust.arrivalTime);
+
+          if (sim.queue.length > 0) {
+            const nextCust = sim.queue.shift();
+            const dur = getScaledService(nextCust.datasetIdx, sc);
+            nextCust.startServiceTime = sim.simTime;
+            nextCust.endServiceTime = sim.simTime + dur;
+            nextCust.waitTime = sim.simTime - nextCust.arrivalTime;
+            nextCust.serverId = finishingServer.id;
+            finishingServer.customer = nextCust;
+            finishingServer.startTime = sim.simTime;
+            finishingServer.endTime = nextCust.endServiceTime;
+            finishingServer.duration = dur;
+          } else {
+            finishingServer.customer = null;
+            finishingServer.startTime = 0;
+            finishingServer.endTime = 0;
+            finishingServer.duration = 0;
+          }
+
+          recordDESCell(sc, 'D', `Departure #${doneCust.id}`, skipDom);
+
+          if (sim.completed.length >= TOTAL_DATASET) {
+            sim.finished = true;
+            sim.running = false;
+            toggleSimBtn.textContent = '✔ Selesai (1000 Data)';
+          }
+        }
+
+        return true;
+      }
+
+      function stepSimulation(dtSimMinutes, skipDom = false) {
+        const sc = getActiveScenario();
+        if (!sc) return;
+        const sim = sc.simState;
+        if (sim.finished) return;
+
+        const targetTime = sim.simTime + dtSimMinutes;
+
+        while (!sim.finished) {
+          const { nextEventTime, eventType } = getNextEventInfo(sim);
+          if (!eventType || nextEventTime > targetTime) break;
+          stepSingleEvent(skipDom);
+        }
+
+        if (!sim.finished && targetTime > sim.lastEventTime) {
+          const deltaT = targetTime - sim.lastEventTime;
+          const busyCount = sim.servers.filter((s) => s.customer !== null).length;
+          sim.areaUnderQ += sim.queue.length * deltaT;
+          sim.areaUnderB += busyCount * deltaT;
+          sim.lastEventTime = targetTime;
+          sim.simTime = targetTime;
+        }
+      }
+      function formatMinutes(totalMin) {
+        const mins = Math.floor(totalMin);
+        const secs = Math.floor((totalMin - mins) * 60);
+        return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+      }
+
+      function renderScenarioTabs() {
+        const bar = document.getElementById('scenarioTabsBar');
+        if (!bar) return;
+
+        bar.innerHTML = scenarios.map((sc) => {
+          const isActive = sc.id === activeScenarioId;
+          const closeBtn = sc.isBase
+            ? ''
+            : `<span class="tab-close" data-delete-sc="${sc.id}" title="Hapus ${sc.name}">×</span>`;
+          return `
+            <button type="button" class="scenario-tab ${isActive ? 'active' : ''}" data-select-sc="${sc.id}">
+              <span>${sc.name}</span>
+              <span class="tab-model">M/M/${sc.params.c}</span>
+              ${closeBtn}
+            </button>
+          `;
+        }).join('');
+      }
+
+      function renderScenarioComparisonTable() {
+        const desMetricsBody = document.getElementById('desMetricsComparisonBody');
+        if (!desMetricsBody) return;
+
+        if (desMetricsBody) {
+          desMetricsBody.innerHTML = scenarios.map((sc) => {
+            const isActive = sc.id === activeScenarioId;
+            const { c, lambda, mu } = sc.params;
+            const teori = hitungTeoriAntrian(lambda, mu, c);
+            const cells = sc.desState.cells || [];
+            const lastCell = cells.length > 0 ? cells[cells.length - 1] : null;
+            const hasData = lastCell && lastCell.cellNo > 0;
+
+            let iterasiText = 'Cell #0';
+            let dHatHTML = '-';
+            let qHatHTML = '-';
+            let uHatHTML = '-';
+
+            if (hasData) {
+              const nDelayed = lastCell.numberDelay;
+              const clockT = lastCell.clock;
+
+              const dHat = nDelayed > 0 ? lastCell.totalDelay / nDelayed : 0;
+              const qHat = clockT > 0 ? lastCell.areaQt / clockT : 0;
+              const uHat = clockT > 0 ? lastCell.areaBt / clockT : 0;
+
+              iterasiText = `Cell #${lastCell.cellNo} • T: ${clockT.toFixed(2)} mnt`;
+              dHatHTML = `<strong style="color:var(--wizzmie-yellow);">${dHat.toFixed(2)} mnt</strong> <span style="color:var(--text-muted); font-size:0.7rem;">(${lastCell.totalDelay.toFixed(2)} / ${nDelayed})</span>`;
+              qHatHTML = `<strong style="color:var(--wizzmie-yellow);">${qHat.toFixed(2)} org</strong> <span style="color:var(--text-muted); font-size:0.7rem;">(${lastCell.areaQt.toFixed(2)} / ${clockT.toFixed(2)})</span>`;
+              uHatHTML = `<strong style="color:var(--wizzmie-yellow);">${uHat.toFixed(2)}</strong> <span style="color:var(--text-muted); font-size:0.7rem;">(${lastCell.areaBt.toFixed(2)} / ${clockT.toFixed(2)})</span>`;
+            }
+
+            const statusHTML = teori.steadyState
+              ? `<span class="comp-pill stable">Stabil</span>`
+              : `<span class="comp-pill overload">Overload</span>`;
+
+            return `
+              <tr class="${isActive ? 'active-row' : ''}" data-row-sc="${sc.id}">
+                <td><strong style="color:#ffffff;">${sc.name}</strong></td>
+                <td style="color:var(--wizzmie-pink); font-weight:700;">M/M/${c}</td>
+                <td>${iterasiText}</td>
+                <td>${dHatHTML}</td>
+                <td>${qHatHTML}</td>
+                <td>${uHatHTML}</td>
+                <td>${statusHTML}</td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      function renderSimulationUI() {
+        const sc = getActiveScenario();
+        if (!sc) return;
+        const sim = sc.simState;
+
+        if (sim.finished) {
+          toggleSimBtn.textContent = '✔ Selesai (1000 Data)';
+        } else {
+          toggleSimBtn.textContent = sim.running ? '⏸ Jeda' : (sim.simTime > 0 ? '▶ Lanjut' : '▶ Mulai');
+        }
+
+        document.getElementById('simClockDisplay').textContent = `Waktu: ${formatMinutes(sim.simTime)} mnt`;
+        document.getElementById('countersContainer').innerHTML = sim.servers.map((srv) => {
+          const isBusy = srv.customer !== null;
+          const pct = (isBusy && srv.duration > 0) ? Math.min(100, Math.max(0, ((sim.simTime - srv.startTime) / srv.duration) * 100)) : 0;
+          return `
+            <div class="counter-box ${isBusy ? 'busy' : ''}">
+              <div class="counter-head">
+                <span>Kasir #${srv.id}</span>
+                <span class="counter-state">${isBusy ? 'Melayani' : 'Kosong'}</span>
+              </div>
+              <div class="counter-customer">${isBusy ? `Pelanggan #${srv.customer.id}` : 'Siap melayani'}</div>
+              <div class="progress-track"><div class="progress-fill" style="width: ${pct.toFixed(1)}%"></div></div>
+            </div>
+          `;
+        }).join('');
+
+        const cells = sc.desState.cells || [];
+        const lastCell = cells.length > 0 ? cells[cells.length - 1] : null;
+
+        if (lastCell && lastCell.cellNo > 0) {
+          const nDelayed = lastCell.numberDelay;
+          const clockT = lastCell.clock;
+
+          const dHat = nDelayed > 0 ? lastCell.totalDelay / nDelayed : 0;
+          const qHat = clockT > 0 ? lastCell.areaQt / clockT : 0;
+          const uHat = clockT > 0 ? lastCell.areaBt / clockT : 0;
+
+          document.getElementById('metricDHat').textContent = `${dHat.toFixed(2)} mnt`;
+          document.getElementById('metricDHatSub').textContent =
+            `${lastCell.totalDelay.toFixed(2)} / ${nDelayed} (Cell #${lastCell.cellNo})`;
+
+          document.getElementById('metricQHat').textContent = `${qHat.toFixed(2)} org`;
+          document.getElementById('metricQHatSub').textContent =
+            `${lastCell.areaQt.toFixed(2)} / ${clockT.toFixed(2)} (Cell #${lastCell.cellNo})`;
+
+          document.getElementById('metricUHat').textContent = uHat.toFixed(2);
+          document.getElementById('metricUHatSub').textContent =
+            `${lastCell.areaBt.toFixed(2)} / ${clockT.toFixed(2)} (Cell #${lastCell.cellNo})`;
+        } else {
+          document.getElementById('metricDHat').textContent = '0.00 mnt';
+          document.getElementById('metricDHatSub').textContent = '0.00 / 0 (Cell #0)';
+          document.getElementById('metricQHat').textContent = '0.00 org';
+          document.getElementById('metricQHatSub').textContent = '0.00 / 0.00 (Cell #0)';
+          document.getElementById('metricUHat').textContent = '0.00';
+          document.getElementById('metricUHatSub').textContent = '0.00 / 0.00 (Cell #0)';
+        }
+
+        const servedCount = sim.completed.length;
+        const inServiceCount = sim.servers.filter((s) => s.customer !== null).length;
+        const logServedBadge = document.getElementById('logServedBadge');
+        if (logServedBadge) {
+          logServedBadge.textContent = `Selesai: ${servedCount} / ${TOTAL_DATASET} • Datang: ${sim.customerSeq} (Dilayani: ${inServiceCount})`;
+        }
+        const recentLogBody = document.getElementById('recentLogBody');
+
+        if (servedCount === 0) {
+          recentLogBody.innerHTML = `<tr><td colspan="5" style="text-align:center; color: var(--text-muted);">Menunggu data pelanggan selesai dilayani...</td></tr>`;
+        } else {
+          const orderedByArrival = [...sim.completed]
+            .sort((a, b) => a.arrivalTime - b.arrivalTime);
+
+          recentLogBody.innerHTML = orderedByArrival.map((c) => `
+            <tr>
+              <td><strong>#${c.id}</strong></td>
+              <td>${formatMinutes(c.arrivalTime)}</td>
+              <td>${formatMinutes(c.startServiceTime)}</td>
+              <td style="color: var(--wizzmie-yellow);">${c.waitTime.toFixed(2)} mnt</td>
+              <td>Kasir #${c.serverId}</td>
+            </tr>
+          `).join('');
+        }
+
+        renderScenarioComparisonTable();
+      }
+
+      function switchScenario(targetId) {
+        if (targetId === activeScenarioId) return;
+        const current = getActiveScenario();
+        if (current) {
+          current.simState.running = false;
+          current.simState.lastFrameTime = null;
+        }
+
+        activeScenarioId = targetId;
+        const nextSc = getActiveScenario();
+        syncParameterControlsUI();
+        desVisualizer.loadFromScenario(nextSc);
+        renderScenarioTabs();
+        renderSimulationUI();
+      }
+
+      function addNewChildScenario() {
+        const current = getActiveScenario();
+        if (current) {
+          current.simState.running = false;
+          current.simState.lastFrameTime = null;
+        }
+
+        const nextNumber = scenarios.length + 1;
+        const defaultChildServers = Math.min(5, (current ? current.params.c : 1) + 1);
+        const newSc = createScenario(
+          `Skenario ${nextNumber}`,
+          false,
+          defaultChildServers,
+          BASE_LAMBDA,
+          BASE_MU
+        );
+        scenarios.push(newSc);
+        activeScenarioId = newSc.id;
+
+        syncParameterControlsUI();
+        desVisualizer.loadFromScenario(newSc);
+        renderScenarioTabs();
+        renderSimulationUI();
+      }
+
+      function deleteChildScenario(targetId) {
+        const idx = scenarios.findIndex((s) => s.id === targetId);
+        if (idx <= 0) return;
+        scenarios.splice(idx, 1);
+
+        scenarios.forEach((sc, i) => {
+          if (!sc.isBase) {
+            sc.name = `Skenario ${i + 1}`;
+          }
+        });
+
+        if (activeScenarioId === targetId) {
+          activeScenarioId = scenarios[Math.max(0, idx - 1)].id;
+        }
+        const activeSc = getActiveScenario();
+        syncParameterControlsUI();
+        desVisualizer.loadFromScenario(activeSc);
+        renderScenarioTabs();
+        renderSimulationUI();
+      }
+
+      function applyChildParameterChange() {
+        const sc = getActiveScenario();
+        if (!sc || sc.isBase) return;
+
+        const newC = Math.min(5, Math.max(1, parseInt(serversInput.value, 10) || 1));
+        const parsedLambda = parseFloat(customLambdaInput.value);
+        const parsedMu = parseFloat(customMuInput.value);
+
+        sc.params.c = newC;
+        if (Number.isFinite(parsedLambda) && parsedLambda > 0) {
+          sc.params.lambda = parsedLambda;
+        }
+        if (Number.isFinite(parsedMu) && parsedMu > 0) {
+          sc.params.mu = parsedMu;
+        }
+
+        resetActiveSimulation();
+      }
+
+      function simAnimationLoop(now) {
+        const sc = getActiveScenario();
+        if (sc && sc.simState.running && !sc.simState.finished) {
+          const sim = sc.simState;
+          if (sim.lastFrameTime !== null) {
+            const dt = Math.min(0.1, (now - sim.lastFrameTime) / 1000) * Number(speedSelect.value);
+            stepSimulation(dt, false);
+            renderSimulationUI();
+          }
+          sim.lastFrameTime = now;
+        } else if (sc) {
+          sc.simState.lastFrameTime = null;
+        }
+        requestAnimationFrame(simAnimationLoop);
+      }
+      requestAnimationFrame(simAnimationLoop);
+
+      // Event Listeners Kontrol Simulasi & Multi-Skenario
+      addScenarioBtn.addEventListener('click', addNewChildScenario);
+
+      document.getElementById('scenarioTabsBar').addEventListener('click', (e) => {
+        const closeEl = e.target.closest('[data-delete-sc]');
+        if (closeEl) {
+          e.stopPropagation();
+          deleteChildScenario(closeEl.dataset.deleteSc);
+          return;
+        }
+        const tabEl = e.target.closest('[data-select-sc]');
+        if (tabEl) {
+          switchScenario(tabEl.dataset.selectSc);
+        }
+      });
+
+      const desMetricsTable = document.getElementById('desMetricsComparisonBody');
+      if (desMetricsTable) {
+        desMetricsTable.addEventListener('click', (e) => {
+          const row = e.target.closest('[data-row-sc]');
+          if (row) {
+            switchScenario(row.dataset.rowSc);
+          }
+        });
+      }
+
+      toggleSimBtn.addEventListener('click', () => {
+        const sc = getActiveScenario();
+        if (!sc || sc.simState.finished) return;
+        sc.simState.running = !sc.simState.running;
+        sc.simState.lastFrameTime = performance.now();
+        renderSimulationUI();
+      });
+
+      document.getElementById('resetSimBtn').addEventListener('click', resetActiveSimulation);
+
+      document.getElementById('instantSimBtn').addEventListener('click', () => {
+        const sc = getActiveScenario();
+        if (!sc || sc.simState.finished) return;
+        const sim = sc.simState;
+        const target = Math.min(TOTAL_DATASET, sim.completed.length + 200);
+        const savedNextArrival = sim.nextArrivalTime;
+        let guard = 0;
+
+        while (sim.completed.length < target && !sim.finished && guard < 5000) {
+          if (sim.customerSeq >= target) {
+            sim.nextArrivalTime = Infinity;
+          }
+          if (!stepSingleEvent(true)) break;
+          guard++;
+        }
+
+        if (sim.customerSeq < TOTAL_DATASET && !isFinite(sim.nextArrivalTime)) {
+          sim.nextArrivalTime = Math.max(sim.simTime, savedNextArrival);
+        }
+
+        desVisualizer.syncBackToScenario();
+        desVisualizer.rebuildAllCells();
+        desStepCharts.syncFromVisualizer();
+        renderSimulationUI();
+      });
+
+      serversInput.addEventListener('input', applyChildParameterChange);
+      customLambdaInput.addEventListener('change', applyChildParameterChange);
+      customMuInput.addEventListener('change', applyChildParameterChange);
+      resetDefaultParamBtn.addEventListener('click', () => {
+        const sc = getActiveScenario();
+        if (!sc || sc.isBase) return;
+        sc.params.lambda = BASE_LAMBDA;
+        sc.params.mu = BASE_MU;
+        resetActiveSimulation();
+      });
+
+      // Efek Navbar Blur Saja Saat Di-scroll
+      const mainNavbar = document.querySelector('.navbar');
+      function updateNavbarOnScroll() {
+        if (!mainNavbar) return;
+        const progress = Math.min(Math.max(window.scrollY / 180, 0), 1);
+        const blur = (progress * 14).toFixed(1);
+        mainNavbar.style.setProperty('--nav-blur', `${blur}px`);
+      }
+      window.addEventListener('scroll', updateNavbarOnScroll, { passive: true });
+      updateNavbarOnScroll();
+
+      // Inisialisasi Awal: Skenario 1 (Base M/M/1 Terkunci)
+      const baseScenario = createScenario('Skenario 1 (Base)', true, 1, BASE_LAMBDA, BASE_MU);
+      scenarios = [baseScenario];
+      activeScenarioId = baseScenario.id;
+      syncParameterControlsUI();
+      desVisualizer.loadFromScenario(baseScenario);
+      renderScenarioTabs();
+      renderSimulationUI();
+    </script>
+    <div id="desChartTooltip" class="des-chart-tooltip"></div>
+  
+    <script>
+      (function () {
+        const revealTargets = document.querySelectorAll('.jumbotron-inner, .des-frame');
+
+        function revealContent() {
+          revealTargets.forEach((el) => {
+            el.classList.remove('leaving', 'revealed');
+          });
+
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              revealTargets.forEach((el) => el.classList.add('revealed'));
+            });
+          });
+        }
+
+        window.addEventListener('DOMContentLoaded', revealContent);
+        window.addEventListener('pageshow', (e) => {
+          if (e.persisted) revealContent();
+        });
+
+        const replayBtn = document.getElementById('replayIntroBtn');
+        if (replayBtn) {
+          replayBtn.addEventListener('click', revealContent);
+        }
+
+        // Transisi lembut saat berpindah halaman lewat navbar
+        document.querySelectorAll('.nav-links a').forEach((link) => {
+          link.addEventListener('click', function (e) {
+            const href = this.getAttribute('href');
+            if (!href || href.startsWith('#') || this.classList.contains('active')) return;
+
+            e.preventDefault();
+            revealTargets.forEach((el) => {
+              el.classList.remove('revealed');
+              el.classList.add('leaving');
+            });
+
+            setTimeout(() => {
+              window.location.href = href;
+            }, 320);
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>

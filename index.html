@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Wizzmie — Queue Simulator</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --frame-gap: clamp(16px, 2.6vw, 34px);
+      --frame-radius: clamp(22px, 2.8vw, 36px);
+      --accent-amber: #ffd100;
+      --wizzmie-yellow: #ffd100;
+      --wizzmie-pink: #F266C4;
+      --wizzmie-purple: radial-gradient(circle at 20% 20%, #b85cb5 0%, #91278f 55%, #7b1e79 100%);
+      --glass-bg: rgba(255, 255, 255, 0.05);
+      --glass-border: rgba(255, 255, 255, 0.16);
+      --text-primary: #ffffff;
+      --text-secondary: rgba(255, 255, 255, 0.85);
+      --text-muted: rgba(255, 255, 255, 0.55);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      caret-color: transparent;
+    }
+
+    input, textarea {
+      user-select: text;
+      -webkit-user-select: text;
+      caret-color: auto;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #000000;
+      color: var(--text-primary);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Kontainer Jumbotron Transparan */
+    .hero-viewport {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background: transparent;
+    }
+
+    /* Lapisan Video Background Ganda untuk Transisi Tanpa Delay */
+    .bg-video {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      object-fit: cover;
+      background: transparent;
+      pointer-events: none;
+      will-change: opacity;
+    }
+
+    /* Bingkai Garis Melengkung Beranimasi */
+    .frame-svg {
+      position: fixed;
+      top: var(--frame-gap);
+      left: var(--frame-gap);
+      width: calc(100vw - (var(--frame-gap) * 2));
+      height: calc(100vh - (var(--frame-gap) * 2));
+      z-index: 15;
+      pointer-events: none;
+    }
+
+    .frame-rect {
+      fill: none;
+      stroke: rgba(255, 255, 255, 0.45);
+      stroke-width: 1.5;
+      stroke-dasharray: 100;
+      stroke-dashoffset: 100;
+      transition: stroke 0.4s ease;
+    }
+
+    /* Penghitung Persentase Preloader */
+    .loader-counter {
+      position: fixed;
+      left: calc(var(--frame-gap) + clamp(24px, 3.2vw, 48px));
+      bottom: calc(var(--frame-gap) + clamp(20px, 2.8vw, 42px));
+      z-index: 20;
+      font-size: clamp(2.5rem, 4.5vw, 4.2rem);
+      font-weight: 300;
+      letter-spacing: -0.03em;
+      color: rgba(255, 255, 255, 0.85);
+      pointer-events: none;
+      transition: opacity 0.6s ease, transform 0.6s ease;
+    }
+
+    .loader-counter.hidden {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    /* Konten Utama Jumbotron */
+    .jumbotron-inner {
+      position: relative;
+      z-index: 10;
+      margin: var(--frame-gap);
+      width: calc(100vw - (var(--frame-gap) * 2));
+      height: calc(100vh - (var(--frame-gap) * 2));
+      padding: clamp(22px, 3vw, 42px) clamp(24px, 3.6vw, 52px);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      background: transparent;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1), transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .jumbotron-inner.revealed {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* Navigasi Atas */
+    .navbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      text-decoration: none;
+      color: #ffffff;
+      font-weight: 600;
+      font-size: 1.4rem;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+    }
+
+    .brand:hover {
+      color: #ffffff;
+    }
+
+    .brand-logo {
+      height: 68px;
+      width: auto;
+      object-fit: contain;
+      display: block;
+    }
+
+    .nav-right {
+      display: flex;
+      align-items: center;
+      gap: clamp(12px, 2vw, 24px);
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: clamp(8px, 1.4vw, 16px);
+      list-style: none;
+    }
+
+    .nav-links a {
+      display: inline-block;
+      text-decoration: none;
+      color: #ffffff;
+      font-size: 0.875rem;
+      font-weight: 500;
+      padding: 8px 18px;
+      border-radius: 999px;
+      background: transparent;
+      transition: background 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      background: var(--wizzmie-purple);
+      color: #ffffff;
+      box-shadow: 0 6px 18px rgba(145, 39, 143, 0.45);
+    }
+
+    /* Tata Letak Konten Hero */
+    .hero-body {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 32px;
+      flex: 1;
+      padding-top: 20px;
+    }
+
+    .hero-left {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      height: 100%;
+      max-width: 620px;
+    }
+
+    .hero-title {
+      margin-top: auto;
+      margin-bottom: auto;
+      font-size: clamp(3rem, 6.2vw, 5.6rem);
+      font-weight: 600;
+      line-height: 1.03;
+      letter-spacing: -0.03em;
+      color: var(--wizzmie-pink);
+    }
+
+    .hero-meta-row {
+      display: flex;
+      align-items: flex-end;
+      gap: clamp(24px, 3.5vw, 48px);
+      padding-bottom: 4px;
+    }
+
+    .hero-desc {
+      max-width: 290px;
+      font-size: 0.84rem;
+      line-height: 1.6;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    /* Kartu Anggota Kelompok Glassmorphism */
+    .team-card {
+      width: 390px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--glass-border);
+      border-radius: 22px;
+      padding: 24px;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.45);
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .team-card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-bottom: 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    }
+
+    .team-card-title {
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .team-badge {
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(242, 102, 196, 0.18);
+      border: 1px solid rgba(242, 102, 196, 0.4);
+      color: #F266C4;
+    }
+
+    .team-table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+    }
+
+    .team-table th {
+      font-size: 0.74rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      padding: 0 8px 10px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .team-table td {
+      font-size: 0.84rem;
+      color: var(--text-primary);
+      padding: 11px 8px 11px 4px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .team-table tr:last-child td {
+      border-bottom: none;
+      padding-bottom: 2px;
+    }
+
+    .team-table td.nim-col {
+      font-variant-numeric: tabular-nums;
+      color: var(--text-secondary);
+      font-weight: 500;
+      white-space: nowrap;
+      width: 105px;
+    }
+
+    .team-table td.name-col {
+      font-weight: 500;
+      color: #ffffff;
+    }
+
+    /* Penyesuaian Responsif */
+    @media (max-width: 960px) {
+      html, body {
+        overflow-y: auto;
+      }
+      .hero-viewport {
+        min-height: 100vh;
+        height: auto;
+      }
+      .jumbotron-inner {
+        height: auto;
+        min-height: calc(100vh - (var(--frame-gap) * 2));
+        gap: 36px;
+      }
+      .nav-links {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+      .hero-body {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+      .hero-title {
+        margin: 24px 0;
+      }
+      .team-card {
+        width: 100%;
+        max-width: 420px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="hero-viewport">
+
+    <video
+      id="bgVideoA"
+      class="bg-video"
+      muted
+      playsinline
+      preload="auto"
+    >
+      <source src="./asset/bgweb.mp4" type="video/mp4" />
+    </video>
+
+    <video
+      id="bgVideoB"
+      class="bg-video"
+      muted
+      playsinline
+      preload="auto"
+    >
+      <source src="./asset/bgweb.mp4" type="video/mp4" />
+    </video>
+
+    <!-- Bingkai Garis Melengkung dengan Animasi Loading -->
+    <svg class="frame-svg" aria-hidden="true">
+      <rect
+        id="frameRect"
+        class="frame-rect"
+        x="1"
+        y="1"
+        rx="32"
+        ry="32"
+        pathLength="100"
+      />
+    </svg>
+
+    <!-- Angka Persentase Preloader -->
+    <div id="loaderCounter" class="loader-counter">0%</div>
+
+    <!-- Konten Utama Jumbotron -->
+    <div id="jumbotronContent" class="jumbotron-inner">
+      <!-- Navbar -->
+      <header class="navbar">
+        <a class="brand" id="replayIntroBtn" title="Putar ulang animasi intro">
+          <img src="./asset/logo.png" alt="Logo" class="brand-logo" />
+        </a>
+
+        <div class="nav-right">
+          <ul class="nav-links" id="navLinks">
+            <li><a href="index.html" class="active"><b>Home</b></a></li>
+            <li><a href="ramai.html"><b>Ramai</b></a></li>
+            <li><a href="sedang.html"><b>Sedang</b></a></li>
+            <li><a href="sepi.html"><b>Sepi</b></a></li>
+            <li><a href="informasi.html"><b>Informasi</b></a></li>
+          </ul>
+        </div>
+      </header>
+
+      <!-- Hero Content & Kartu Nama Kelompok -->
+      <section class="hero-body">
+        <div class="hero-left">
+          <h1 class="hero-title">
+            Wizzmie<br />
+            Queue<br />
+            Simulator
+          </h1>
+
+          <div class="hero-meta-row">
+            <p class="hero-desc">
+              Simulator berbasis web yang mereplikasi skenario dunia nyata ke lingkungan virtual secara cepat dan efisien.
+            </p>
+          </div>
+        </div>
+
+        <!-- Kartu Glassmorphism Nama Kelompok -->
+        <aside class="team-card" aria-label="Anggota Kelompok">
+          <div class="team-card-header">
+            <h2 class="team-card-title">Anggota Kelompok</h2>
+            <span class="team-badge">Tim Simulator</span>
+          </div>
+
+          <table class="team-table">
+            <thead>
+              <tr>
+                <th>NIM</th>
+                <th>Nama</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="nim-col">312410006</td>
+                <td class="name-col">Edwin Sanjaya Sijoatmodjo</td>
+              </tr>
+              <tr>
+                <td class="nim-col">312410009</td>
+                <td class="name-col">Imam Rubai Putra</td>
+              </tr>
+              <tr>
+                <td class="nim-col">312410016</td>
+                <td class="name-col">Moh. Khadafi Wijaya</td>
+              </tr>
+            </tbody>
+          </table>
+        </aside>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    // Sistem Dual-Buffer Crossfade untuk Infinite Loop Video Tanpa Delay
+    const videoA = document.getElementById('bgVideoA');
+    const videoB = document.getElementById('bgVideoB');
+    const FADE_DURATION = 0.85;
+
+    let activeVideo = videoA;
+    let standbyVideo = videoB;
+    let isSwitching = false;
+
+    [videoA, videoB].forEach((vid) => {
+      vid.muted = true;
+      vid.playsInline = true;
+    });
+
+    activeVideo.style.zIndex = '2';
+    activeVideo.style.opacity = '1';
+    standbyVideo.style.zIndex = '1';
+    standbyVideo.style.opacity = '0';
+
+    activeVideo.play().catch(() => {
+      console.warn('Autoplay video menunggu interaksi atau file bgweb.mp4 belum ditemukan.');
+    });
+
+    function triggerSeamlessSwitch() {
+      if (isSwitching) return;
+      isSwitching = true;
+
+      const outgoing = activeVideo;
+      const incoming = standbyVideo;
+
+      incoming.style.transition = 'none';
+      incoming.style.opacity = '0';
+      incoming.style.zIndex = '2';
+      outgoing.style.zIndex = '1';
+
+      try {
+        incoming.currentTime = 0;
+      } catch (e) {}
+
+      const startFade = () => {
+        void incoming.offsetWidth;
+        incoming.style.transition = `opacity ${FADE_DURATION}s ease-in-out`;
+        incoming.style.opacity = '1';
+
+        setTimeout(() => {
+          outgoing.pause();
+          try {
+            outgoing.currentTime = 0;
+          } catch (e) {}
+          outgoing.style.transition = 'none';
+          outgoing.style.opacity = '0';
+
+          activeVideo = incoming;
+          standbyVideo = outgoing;
+          isSwitching = false;
+        }, FADE_DURATION * 1000 + 60);
+      };
+
+      const playPromise = incoming.play();
+      if (playPromise !== undefined) {
+        playPromise.then(startFade).catch(() => {
+          isSwitching = false;
+        });
+      } else {
+        startFade();
+      }
+    }
+
+    function monitorVideoLoop() {
+      const duration = activeVideo.duration;
+      const currentTime = activeVideo.currentTime;
+
+      if (Number.isFinite(duration) && duration > FADE_DURATION * 2) {
+        const remaining = duration - currentTime;
+        if (!isSwitching && (remaining <= FADE_DURATION || activeVideo.ended)) {
+          triggerSeamlessSwitch();
+        }
+      } else if (activeVideo.ended) {
+        activeVideo.currentTime = 0;
+        activeVideo.play().catch(() => {});
+      }
+
+      requestAnimationFrame(monitorVideoLoop);
+    }
+
+    requestAnimationFrame(monitorVideoLoop);
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && activeVideo.paused) {
+        activeVideo.play().catch(() => {});
+      }
+    });
+
+    // Sesuaikan ukuran persegi SVG mengikuti layar
+    const frameSvg = document.querySelector('.frame-svg');
+    const frameRect = document.getElementById('frameRect');
+
+    function resizeFrame() {
+      const w = frameSvg.clientWidth;
+      const h = frameSvg.clientHeight;
+      const radius = Math.min(34, Math.max(20, w * 0.025));
+      frameRect.setAttribute('width', Math.max(0, w - 2));
+      frameRect.setAttribute('height', Math.max(0, h - 2));
+      frameRect.setAttribute('rx', radius);
+      frameRect.setAttribute('ry', radius);
+    }
+
+    window.addEventListener('resize', resizeFrame);
+    resizeFrame();
+
+    // Animasi Preloader 0% - 100% dan Garis Bingkai
+    const loaderCounter = document.getElementById('loaderCounter');
+    const jumbotronContent = document.getElementById('jumbotronContent');
+
+    function playIntroAnimation() {
+      let progress = 0;
+      jumbotronContent.classList.remove('revealed');
+      loaderCounter.classList.remove('hidden');
+      loaderCounter.textContent = '0%';
+      frameRect.style.strokeDashoffset = '100';
+
+      const duration = 1700;
+      const startTime = performance.now();
+
+      function animate(now) {
+        const elapsed = now - startTime;
+        const ratio = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - ratio, 2.2);
+        progress = Math.round(eased * 100);
+
+        loaderCounter.textContent = `${progress}%`;
+        frameRect.style.strokeDashoffset = `${100 - progress}`;
+
+        if (ratio < 1) {
+          requestAnimationFrame(animate);
+        } else {
+          setTimeout(() => {
+            loaderCounter.classList.add('hidden');
+            jumbotronContent.classList.add('revealed');
+          }, 220);
+        }
+      }
+
+      requestAnimationFrame(animate);
+    }
+
+    window.addEventListener('DOMContentLoaded', playIntroAnimation);
+    document.getElementById('replayIntroBtn').addEventListener('click', playIntroAnimation);
+
+    // Perpindahan Status Aktif pada Navbar saat Diklik
+    const navItems = document.querySelectorAll('#navLinks a');
+    navItems.forEach((link) => {
+      link.addEventListener('click', function (e) {
+        navItems.forEach((item) => item.classList.remove('active'));
+        this.classList.add('active');
+
+        if (this.getAttribute('href') === '#home') {
+          e.preventDefault();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="id">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wizzmie Simulator — Informasi & Panduan</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --frame-gap: clamp(14px, 2.2vw, 30px);
+        --wizzmie-yellow: #ffd100;
+        --wizzmie-pink: #F266C4;
+        --wizzmie-purple: radial-gradient(circle at 20% 20%, #b85cb5 0%, #91278f 55%, #7b1e79 100%);
+        --glass-bg: rgba(18, 18, 22, 0.62);
+        --glass-border: rgba(255, 255, 255, 0.16);
+        --text-primary: #ffffff;
+        --text-secondary: rgba(255, 255, 255, 0.85);
+        --text-muted: rgba(255, 255, 255, 0.58);
+      }
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+        user-select: none;
+        -webkit-user-select: none;
+        caret-color: transparent;
+      }
+
+      html, body {
+        width: 100%;
+        min-height: 100%;
+        overflow-x: hidden;
+        overflow-y: auto;
+        font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+        background-color: #000000;
+        color: var(--text-primary);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .hero-viewport {
+        position: relative;
+        width: 100%;
+        min-height: 100vh;
+        background: transparent;
+      }
+
+      .bg-video {
+        position: fixed;
+        inset: 0;
+        width: 100vw;
+        height: 100vh;
+        object-fit: cover;
+        background: transparent;
+        pointer-events: none;
+        will-change: opacity;
+      }
+
+      /* Navbar Fixed: Efek Blur Saja Saat Di-scroll */
+      .navbar {
+        --nav-blur: 0px;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        z-index: 100;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px calc(var(--frame-gap) + clamp(22px, 3.2vw, 46px)) 18px;
+        background: transparent;
+        backdrop-filter: blur(var(--nav-blur));
+        -webkit-backdrop-filter: blur(var(--nav-blur));
+        mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+        -webkit-mask-image: linear-gradient(to bottom, #000 72%, transparent 100%);
+        border: none;
+        box-shadow: none;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        text-decoration: none;
+        cursor: pointer;
+      }
+
+      .brand-logo {
+        height: 62px;
+        width: auto;
+        object-fit: contain;
+        display: block;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: clamp(6px, 1.2vw, 14px);
+        list-style: none;
+      }
+
+      .nav-links a {
+        display: inline-block;
+        text-decoration: none;
+        color: #ffffff;
+        font-size: 0.875rem;
+        font-weight: 500;
+        padding: 8px 18px;
+        border-radius: 999px;
+        background: transparent;
+        transition: background 0.35s ease, color 0.35s ease, box-shadow 0.35s ease;
+      }
+
+      .nav-links a:hover,
+      .nav-links a.active {
+        background: var(--wizzmie-purple);
+        color: #ffffff;
+        box-shadow: 0 6px 18px rgba(145, 39, 143, 0.45);
+      }
+
+      /* Main Container Frame */
+      .jumbotron-inner {
+        position: relative;
+        z-index: 10;
+        margin: 98px var(--frame-gap) 48px;
+        width: calc(100% - (var(--frame-gap) * 2));
+        padding: clamp(18px, 2.5vw, 34px) clamp(22px, 3.2vw, 46px);
+        border: 1.5px solid rgba(255, 255, 255, 0.45);
+        border-radius: clamp(20px, 2.5vw, 34px);
+        background: transparent;
+        display: flex;
+        flex-direction: column;
+        gap: 16px;
+        opacity: 0;
+        transform: translateY(12px);
+        transition:
+          opacity 0.9s cubic-bezier(0.16, 1, 0.3, 1),
+          transform 0.9s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+
+      .jumbotron-inner.revealed {
+        opacity: 1;
+        transform: translateY(0);
+      }
+
+      .jumbotron-inner.leaving {
+        opacity: 0;
+        transform: translateY(8px);
+        transition: opacity 0.35s ease, transform 0.35s ease;
+      }
+
+      /* Top Header Bar */
+      .info-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid var(--glass-border);
+        border-radius: 18px;
+        padding: 16px 22px;
+        flex-wrap: wrap;
+      }
+
+      .info-header-left {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+
+      .scenario-pill {
+        align-self: flex-start;
+        font-size: 0.72rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        padding: 4px 12px;
+        border-radius: 999px;
+        background: rgba(242, 102, 196, 0.2);
+        border: 1px solid rgba(242, 102, 196, 0.45);
+        color: var(--wizzmie-pink);
+      }
+
+      .info-main-title {
+        font-size: clamp(1.15rem, 2vw, 1.5rem);
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: -0.01em;
+      }
+
+      .info-subtitle {
+        font-size: 0.82rem;
+        color: var(--text-secondary);
+      }
+
+      .btn-cta {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        text-decoration: none;
+        background: var(--wizzmie-purple);
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        color: #ffffff;
+        border-radius: 12px;
+        padding: 10px 18px;
+        font-size: 0.82rem;
+        font-weight: 600;
+        box-shadow: 0 4px 14px rgba(145, 39, 143, 0.4);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+      }
+
+      .btn-cta:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 20px rgba(242, 102, 196, 0.45);
+      }
+
+      /* Grid & Glass Panels */
+      .info-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        align-items: stretch;
+      }
+
+      .glass-panel {
+        background: var(--glass-bg);
+        backdrop-filter: blur(18px);
+        -webkit-backdrop-filter: blur(18px);
+        border: 1px solid var(--glass-border);
+        border-radius: 18px;
+        padding: 20px 22px;
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+
+      .panel-title {
+        font-size: 0.94rem;
+        font-weight: 700;
+        color: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding-bottom: 10px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .panel-tag {
+        font-size: 0.72rem;
+        font-weight: 600;
+        color: var(--wizzmie-yellow);
+      }
+
+      .body-text {
+        font-size: 0.83rem;
+        line-height: 1.65;
+        color: var(--text-secondary);
+      }
+
+      .body-text strong {
+        color: #ffffff;
+        font-weight: 600;
+      }
+
+      .highlight-pink {
+        color: var(--wizzmie-pink);
+        font-weight: 600;
+      }
+
+      .highlight-yellow {
+        color: var(--wizzmie-yellow);
+        font-weight: 600;
+      }
+
+      /* Identitas Proyek Mata Kuliah (Atas) */
+      .course-banner-grid {
+        display: grid;
+        grid-template-columns: 1.1fr 1.2fr;
+        gap: 16px;
+        align-items: start;
+      }
+
+      .project-meta-list {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 13px 15px;
+        font-size: 0.8rem;
+      }
+
+      .meta-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        color: var(--text-secondary);
+        padding-bottom: 6px;
+        border-bottom: 1px dashed rgba(255, 255, 255, 0.08);
+      }
+
+      .meta-row:last-child {
+        padding-bottom: 0;
+        border-bottom: none;
+      }
+
+      .meta-row strong {
+        color: #ffffff;
+        text-align: right;
+      }
+
+      .team-box {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 12px 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .team-box-header {
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: var(--wizzmie-yellow);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      .team-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.78rem;
+      }
+
+      .team-table th {
+        text-align: left;
+        color: var(--text-muted);
+        font-weight: 600;
+        padding: 6px 8px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+      }
+
+      .team-table td {
+        padding: 7px 8px;
+        color: var(--text-secondary);
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+
+      .team-table tr:last-child td {
+        border-bottom: none;
+      }
+
+      .role-badge {
+        display: inline-block;
+        padding: 2px 9px;
+        border-radius: 999px;
+        font-size: 0.69rem;
+        font-weight: 600;
+        background: rgba(242, 102, 196, 0.18);
+        color: #f9a8d4;
+        border: 1px solid rgba(242, 102, 196, 0.35);
+      }
+
+      /* Bullet List Tujuan */
+      .goal-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+
+      .goal-list li {
+        display: flex;
+        align-items: flex-start;
+        gap: 10px;
+        font-size: 0.82rem;
+        line-height: 1.55;
+        color: var(--text-secondary);
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        border-radius: 11px;
+        padding: 10px 12px;
+      }
+
+      .goal-dot {
+        flex-shrink: 0;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: rgba(242, 102, 196, 0.22);
+        border: 1px solid rgba(242, 102, 196, 0.5);
+        color: var(--wizzmie-pink);
+        font-size: 0.72rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        margin-top: 1px;
+      }
+
+      /* Panduan 4 Langkah */
+      .guide-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .guide-card {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 14px;
+        padding: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .guide-step {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 0.72rem;
+        font-weight: 700;
+        color: var(--wizzmie-yellow);
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+
+      .guide-title {
+        font-size: 0.86rem;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .guide-desc {
+        font-size: 0.78rem;
+        line-height: 1.55;
+        color: var(--text-secondary);
+      }
+
+      /* Rumus & Metodologi */
+      .formula-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .formula-box {
+        background: rgba(12, 14, 22, 0.75);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+        border-radius: 12px;
+        padding: 11px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+      }
+
+      .formula-name {
+        font-size: 0.72rem;
+        color: var(--text-muted);
+      }
+
+      .formula-math {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: var(--wizzmie-yellow);
+      }
+
+      .formula-note {
+        font-size: 0.7rem;
+        color: var(--text-secondary);
+        line-height: 1.4;
+      }
+
+      /* Profil Dataset 3 Kondisi */
+      .dataset-summary-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 10px;
+      }
+
+      .dataset-card {
+        background: rgba(255, 255, 255, 0.04);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 12px;
+        padding: 11px 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+      }
+
+      .dataset-badge {
+        font-size: 0.73rem;
+        font-weight: 700;
+        color: #ffffff;
+      }
+
+      .dataset-stat {
+        font-size: 0.74rem;
+        color: var(--text-secondary);
+        line-height: 1.45;
+      }
+
+      @media (max-width: 1080px) {
+        .course-banner-grid,
+        .info-grid-2 {
+          grid-template-columns: 1fr;
+        }
+        .guide-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .formula-grid,
+        .dataset-summary-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+
+      @media (max-width: 640px) {
+        .guide-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hero-viewport">
+      <video id="bgVideoA" class="bg-video" muted playsinline preload="auto">
+        <source src="./asset/bgweb.mp4" type="video/mp4" />
+      </video>
+      <video id="bgVideoB" class="bg-video" muted playsinline preload="auto">
+        <source src="./asset/bgweb.mp4" type="video/mp4" />
+      </video>
+
+      <header class="navbar">
+        <a href="index.html" class="brand" title="Kembali ke Home">
+          <img src="./asset/logo.png" alt="Logo Wizzmie" class="brand-logo" />
+        </a>
+
+        <nav>
+          <ul class="nav-links">
+            <li><a href="index.html"><b>Home</b></a></li>
+            <li><a href="ramai.html"><b>Ramai</b></a></li>
+            <li><a href="sedang.html"><b>Sedang</b></a></li>
+            <li><a href="sepi.html"><b>Sepi</b></a></li>
+            <li><a href="informasi.html" class="active"><b>Informasi</b></a></li>
+          </ul>
+        </nav>
+      </header>
+
+      <div class="jumbotron-inner">
+        <!-- HEADER INFORMASI -->
+        <div class="info-topbar">
+          <div class="info-header-left">
+            <span class="scenario-pill">Dokumentasi Sistem & Proyek Akademik</span>
+            <h1 class="info-main-title">Wizzmie Queue Discrete-Event Simulator</h1>
+            <p class="info-subtitle">
+              Media simulasi interaktif berbasis kejadian diskrit (DES) untuk menganalisis performa pelayanan kasir dan panjang antrean pelanggan.
+            </p>
+          </div>
+        </div>
+
+        <!-- BARIS 1 (PALING ATAS): INFORMASI TUGAS PROYEK MATA KULIAH -->
+        <section class="glass-panel">
+          <div class="panel-title">
+            <span>Informasi Tugas Proyek Mata Kuliah</span>
+            <span class="panel-tag">Semester Ganjil 2026/2027</span>
+          </div>
+
+          <p class="body-text">
+            Aplikasi simulator ini dikembangkan untuk memenuhi tugas proyek mata kuliah <strong>Pemodelan & Simulasi</strong>. Fokus utama tugas ini adalah memodelkan sistem antrean nyata pada gerai layanan cepat saji menggunakan pendekatan <strong>Discrete-Event Simulation (DES)</strong>, memvalidasi hasil simulasi empiris terhadap teori antrean analitik (<em>M/M/1</em> dan <em>M/M/c</em>), serta menyediakan antarmuka eksperimen interaktif.
+          </p>
+
+          <div class="course-banner-grid">
+            <div class="project-meta-list">
+              <div class="meta-row">
+                <span>Mata Kuliah</span>
+                <strong>Pemodelan & Simulasi</strong>
+              </div>
+              <div class="meta-row">
+                <span>Semester</span>
+                <strong>5</strong>
+              </div>
+              <div class="meta-row">
+                <span>Dosen Pengampu</span>
+                <strong>Dr. Kestrilia Rega Prilianti., M.Si </strong>
+              </div>
+              <div class="meta-row">
+                <span>Program Studi</span>
+                <strong>Teknik Informatika — Fakultas Teknologi dan Desain</strong>
+              </div>
+              <div class="meta-row">
+                <span>Institusi</span>
+                <strong>Universitas Ma Chung, Malang</strong>
+              </div>
+              <div class="meta-row">
+                <span>Jenis Tugas</span>
+                <strong>Proyek Akhir Simulasi Sistem Antrean </strong>
+              </div>
+            </div>
+
+            <div class="team-box">
+              <div class="team-box-header">
+                <span>Tim Penyusun Proyek</span>
+              </div>
+              <table class="team-table">
+                <thead>
+                  <tr>
+                    <th>Nama Mahasiswa</th>
+                    <th>NIM</th>
+                    <th>Kontribusi Utama</th>
+                  </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td><strong style="color:#ffffff;">Imam Rubai Putra</strong></td>
+                        <td>312410009</td>
+                        <td>
+                            <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                            <span class="role-badge">DES Engine & Antarmuka Web</span>
+                            <span class="role-badge" style="background: rgba(255, 209, 0, 0.16); color: var(--wizzmie-yellow); border-color: rgba(255, 209, 0, 0.38);">Simulator Ramai</span>
+                            </div>
+                        </td>
+                </tr>
+                <tr>
+                    <td><strong style="color:#ffffff;">Edwin Sanjaya Sijoatmodjo</strong></td>
+                        <td>312410006</td>
+                        <td>
+                            <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                            <span class="role-badge">Simulator Sedang</span>
+                            <span class="role-badge" style="background: rgba(255, 209, 0, 0.16); color: var(--wizzmie-yellow); border-color: rgba(255, 209, 0, 0.38);">Random Generator LCG </span>
+                            </div>
+                        </td>
+                </tr>
+                <tr>
+                    <td><strong style="color:#ffffff;">Moh. Khadafi Wijaya</strong></td>
+                        <td>312410016</td>
+                        <td>
+                            <div style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center;">
+                            <span class="role-badge">Simulator Sepi </span>
+                            <span class="role-badge" style="background: rgba(255, 209, 0, 0.16); color: var(--wizzmie-yellow); border-color: rgba(255, 209, 0, 0.38);">Random Generator LCG </span>
+                            </div>
+                        </td>
+                </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- BARIS 2: LATAR BELAKANG STUDI KASUS & TUJUAN -->
+        <div class="info-grid-2">
+          <section class="glass-panel">
+            <div class="panel-title">
+              <span>Latar Belakang Studi Kasus</span>
+              <span class="panel-tag">Studi Antrean Kasir</span>
+            </div>
+            <p class="body-text">
+              Operasional gerai kuliner cepat saji seperti <strong>Wizzmie</strong> mengalami fluktuasi tingkat kedatangan pelanggan yang tajam sepanjang jam operasional, terbagi ke dalam kondisi <span class="highlight-pink">Ramai</span> (jam makan siang/malam dan akhir pekan), <span class="highlight-yellow">Sedang</span>, hingga <span class="highlight-pink">Sepi</span>.
+            </p>
+            <p class="body-text">
+              Ketika laju kedatangan pelanggan (<strong>λ</strong>) melampaui kapasitas pelayanan kasir (<strong>c·μ</strong>), terjadi penumpukan antrean yang memperpanjang waktu tunggu pelanggan. Pendekatan <strong>Discrete-Event Simulation (DES)</strong> dipilih karena mampu melacak perubahan status sistem secara presisi pada setiap titik kejadian (<em>Arrival</em> dan <em>Departure</em>), sehingga dinamika antrean dapat diamati secara transparan.
+            </p>
+          </section>
+
+          <section class="glass-panel">
+            <div class="panel-title">
+              <span>Tujuan Pembuatan Simulator</span>
+              <span class="panel-tag">4 Sasaran Utama</span>
+            </div>
+            <ul class="goal-list">
+              <li>
+                <span class="goal-dot">1</span>
+                <span><strong>Visualisasi Dinamika Antrean:</strong> Menampilkan alur pelayanan setiap kasir, panjang antrean <em>Q(t)</em>, dan status kesibukan server <em>B(t)</em> secara bertahap maupun dengan percepatan waktu.</span>
+              </li>
+              <li>
+                <span class="goal-dot">2</span>
+                <span><strong>Evaluasi Kondisi Overload:</strong> Mengidentifikasi titik jenuh sistem ketika utilisasi server mencapai atau melebihi kapasitas (<strong>ρ ≥ 100%</strong>) pada skenario Ramai dengan 1 kasir.</span>
+              </li>
+              <li>
+                <span class="goal-dot">3</span>
+                <span><strong>Eksperimen Multi-Skenario (What-If Analysis):</strong> Menguji penambahan jumlah kasir (model <strong>M/M/c</strong>) atau penyesuaian laju layanan untuk menemukan konfigurasi paling efisien.</span>
+              </li>
+              <li>
+                <span class="goal-dot">4</span>
+                <span><strong>Validasi Empiris vs Analitik:</strong> Membandingkan metrik hasil simulasi (<em>d̂(n)</em>, <em>q̂(n)</em>, <em>û(n)</em>) dengan nilai teoritis model antrean Markovian.</span>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <!-- BARIS 3: PANDUAN PENGGUNAAN -->
+        <section class="glass-panel">
+          <div class="panel-title">
+            <span>Panduan Penggunaan Simulator</span>
+            <span class="panel-tag">Langkah Operasional</span>
+          </div>
+
+          <div class="guide-grid">
+            <div class="guide-card">
+              <span class="guide-step">Langkah 01</span>
+              <div class="guide-title">Pilih Kondisi Operasional</div>
+              <p class="guide-desc">
+                Pilih halaman skenario melalui menu navigasi atas: <strong>Ramai</strong>, <strong>Sedang</strong>, atau <strong>Sepi</strong>. Setiap halaman memuat 1.000 data empiris sesuai karakteristik kepadatan masing-masing.
+              </p>
+            </div>
+
+            <div class="guide-card">
+              <span class="guide-step">Langkah 02</span>
+              <div class="guide-title">Jalankan & Atur Kecepatan</div>
+              <p class="guide-desc">
+                Klik <strong>▶ Mulai</strong> untuk menjalankan simulasi waktu nyata, atur kecepatan (<strong>1x – 20x</strong>), atau gunakan tombol <strong>⚡ Simulasi 200 Pelanggan</strong> untuk melompat cepat ke 200 pelanggan berikutnya.
+              </p>
+            </div>
+
+            <div class="guide-card">
+              <span class="guide-step">Langkah 03</span>
+              <div class="guide-title">Tambah Skenario Eksperimen</div>
+              <p class="guide-desc">
+                <strong>Skenario 1 (Base M/M/1)</strong> dikunci sebagai acuan awal. Klik <strong>+ Add Skenario</strong> untuk membuat skenario baru dan ubah jumlah kasir (<em>c</em>), target <em>λ</em>, maupun target <em>μ</em> secara manual.
+              </p>
+            </div>
+
+            <div class="guide-card">
+              <span class="guide-step">Langkah 04</span>
+              <div class="guide-title">Analisis Grafik & Tracing</div>
+              <p class="guide-desc">
+                Amati grafik tangga <strong>Q(t)</strong> dan <strong>B(t)</strong>, bandingkan metrik antar-skenario pada tabel perbandingan, lalu periksa rincian variabel tiap iterasi pada <strong>Tabel Status Iterasi (Cell 1 – N)</strong> di bagian bawah.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        <!-- BARIS 4: METODOLOGI & PROFIL DATASET -->
+        <div class="info-grid-2">
+          <section class="glass-panel">
+            <div class="panel-title">
+              <span>Metodologi & Metrik Performa DES</span>
+              <span class="panel-tag">Estimator Utama</span>
+            </div>
+            <p class="body-text">
+              Sistem memproses kejadian secara kronologis menggunakan mekanisme <em>Next-Event Time Advance</em> (loncatan waktu ke kejadian <em>Arrival</em> atau <em>Departure</em> terdekat) dan menghitung tiga estimator utama berikut:
+            </p>
+
+            <div class="formula-grid">
+              <div class="formula-box">
+                <span class="formula-name">Rata-rata Delay</span>
+                <span class="formula-math">d̂(n) = ΣD<sub>i</sub> / n</span>
+                <span class="formula-note">Rata-rata waktu tunggu pelanggan dalam antrean sebelum dilayani kasir.</span>
+              </div>
+
+              <div class="formula-box">
+                <span class="formula-name">Rata-rata Antrean</span>
+                <span class="formula-math">q̂(n) = ∫Q(t)dt / T(n)</span>
+                <span class="formula-note">Rata-rata jumlah pelanggan yang mengantre selama rentang waktu <em>T(n)</em>.</span>
+              </div>
+
+              <div class="formula-box">
+                <span class="formula-name">Utilisasi Server</span>
+                <span class="formula-math">û(n) = ∫B(t)dt / T(n)</span>
+                <span class="formula-note">Rata-rata jumlah kasir yang sibuk melayani pelanggan selama simulasi.</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="glass-panel">
+            <div class="panel-title">
+              <span>Profil Dataset & Pembangkitan Data</span>
+              <span class="panel-tag">1.000 Data / Skenario</span>
+            </div>
+            <p class="body-text">
+              Setiap kondisi operasional dibekali <strong>1.000 pasangan data</strong> waktu antar-kedatangan (<em>A<sub>i</sub></em>) dan durasi layanan (<em>S<sub>i</sub></em>) yang dibangkitkan melalui algoritma <strong>Linear Congruential Generator (LCG)</strong> berdasarkan parameter observasi lapangan:
+            </p>
+
+            <div class="dataset-summary-grid">
+              <div class="dataset-card">
+                <span class="dataset-badge" style="color: var(--wizzmie-pink);">Kondisi Ramai</span>
+                <span class="dataset-stat">Mewakili jam sibuk dengan intensitas kedatangan tinggi (<strong>ρ &gt; 100%</strong> pada 1 kasir), ideal untuk menguji penambahan kasir (<em>M/M/c</em>).</span>
+              </div>
+
+              <div class="dataset-card">
+                <span class="dataset-badge" style="color: var(--wizzmie-yellow);">Kondisi Sedang</span>
+                <span class="dataset-stat">Mewakili jam operasional normal di mana laju kedatangan mendekati kapasitas layanan kasir dengan antrean fluktuatif.</span>
+              </div>
+
+              <div class="dataset-card">
+                <span class="dataset-badge" style="color: #86efac;">Kondisi Sepi</span>
+                <span class="dataset-stat">Mewakili jam lengang dengan jeda antar-kedatangan panjang sehingga kasir memiliki waktu menganggur (<em>idle</em>) dominan.</span>
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
+    </main>
+
+    <script>
+      // Seamless Video Background
+      const videoA = document.getElementById('bgVideoA');
+      const videoB = document.getElementById('bgVideoB');
+      const FADE_DURATION = 0.85;
+      let activeVideo = videoA, standbyVideo = videoB, isSwitching = false;
+
+      [videoA, videoB].forEach((v) => { v.muted = true; v.playsInline = true; });
+      activeVideo.style.zIndex = '2'; activeVideo.style.opacity = '1';
+      standbyVideo.style.zIndex = '1'; standbyVideo.style.opacity = '0';
+      activeVideo.play().catch(() => {});
+
+      function triggerSeamlessSwitch() {
+        if (isSwitching) return;
+        isSwitching = true;
+        const outgoing = activeVideo, incoming = standbyVideo;
+        incoming.style.transition = 'none'; incoming.style.opacity = '0';
+        incoming.style.zIndex = '2'; outgoing.style.zIndex = '1';
+        try { incoming.currentTime = 0; } catch (e) {}
+
+        const startFade = () => {
+          void incoming.offsetWidth;
+          incoming.style.transition = `opacity ${FADE_DURATION}s ease-in-out`;
+          incoming.style.opacity = '1';
+          setTimeout(() => {
+            outgoing.pause();
+            try { outgoing.currentTime = 0; } catch (e) {}
+            outgoing.style.transition = 'none'; outgoing.style.opacity = '0';
+            activeVideo = incoming; standbyVideo = outgoing; isSwitching = false;
+          }, FADE_DURATION * 1000 + 60);
+        };
+
+        const p = incoming.play();
+        if (p !== undefined) p.then(startFade).catch(() => { isSwitching = false; });
+        else startFade();
+      }
+
+      function monitorVideoLoop() {
+        const d = activeVideo.duration, t = activeVideo.currentTime;
+        if (Number.isFinite(d) && d > FADE_DURATION * 2) {
+          if (!isSwitching && (d - t <= FADE_DURATION || activeVideo.ended)) triggerSeamlessSwitch();
+        } else if (activeVideo.ended) {
+          activeVideo.currentTime = 0; activeVideo.play().catch(() => {});
+        }
+        requestAnimationFrame(monitorVideoLoop);
+      }
+      requestAnimationFrame(monitorVideoLoop);
+
+      // Efek Navbar Blur Saat Di-scroll
+      const mainNavbar = document.querySelector('.navbar');
+      function updateNavbarOnScroll() {
+        if (!mainNavbar) return;
+        const progress = Math.min(Math.max(window.scrollY / 180, 0), 1);
+        const blur = (progress * 14).toFixed(1);
+        mainNavbar.style.setProperty('--nav-blur', `${blur}px`);
+      }
+      window.addEventListener('scroll', updateNavbarOnScroll, { passive: true });
+      updateNavbarOnScroll();
+
+      // Animasi Reveal & Transisi Halaman
+      (function () {
+        const revealTargets = document.querySelectorAll('.jumbotron-inner');
+
+        function revealContent() {
+          revealTargets.forEach((el) => el.classList.remove('leaving', 'revealed'));
+          requestAnimationFrame(() => {
+            requestAnimationFrame(() => {
+              revealTargets.forEach((el) => el.classList.add('revealed'));
+            });
+          });
+        }
+
+        window.addEventListener('DOMContentLoaded', revealContent);
+        window.addEventListener('pageshow', (e) => {
+          if (e.persisted) revealContent();
+        });
+
+        document.querySelectorAll('.nav-links a, .btn-cta').forEach((link) => {
+          link.addEventListener('click', function (e) {
+            const href = this.getAttribute('href');
+            if (!href || href.startsWith('#') || this.classList.contains('active')) return;
+
+            e.preventDefault();
+            revealTargets.forEach((el) => {
+              el.classList.remove('revealed');
+              el.classList.add('leaving');
+            });
+
+            setTimeout(() => {
+              window.location.href = href;
+            }, 320);
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
